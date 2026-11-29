@@ -18,3 +18,6 @@ tooltip_expanded_capacity,Expanded Capacity Cap: {0}/{1} ({2}x{3})
 tooltip_module_bay_upgrade,Module Bay ({0}): {1}/{2}
 tooltip_module_guide_vending,"Modules: Efficiency lowers energy, Performance affects attractiveness, and Quality affects sale price."
 tooltip_module_guide_fountain,"Modules: Efficiency lowers energy, Performance affects nightly sale rounds, and Quality affects sale price."
+ui_auto_collect_toggle,Auto-Collect
+ui_auto_collect_toggle_tip,"When enabled, automatically transfers this machine's cash to your wallet after nightly sales (off by default)."
+nightlog_auto_collect,{0} auto-collected: +{1}

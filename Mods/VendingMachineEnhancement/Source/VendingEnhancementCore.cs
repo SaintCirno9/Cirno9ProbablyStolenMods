@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace VendingMachineEnhancement;
 
@@ -16,6 +17,12 @@ internal static class VendingEnhancementCore
     internal const string VendingFountainCoreId = "vending_fountain_core";
     internal const string ModuleBayExpansionKitId = "module_bay_expansion_kit";
     internal const string ModulePanelRole = "module";
+    internal const string ControlPanelRole = "control";
+    internal const string AutoCollectTag = "VENDING_AUTO_COLLECT";
+    private const int ControlColumnMinWidth = 68;
+    private const int ControlCashMinHeight = 10;
+    private const int ControlButtonMinHeight = 16;
+    private const int ControlRowSpacing = 5;
 
     internal const int MaxCapacityUpgrades = VendingMachineHelper.MAX_CAPACITY_UPGRADES * 2;
     internal const int MaxCapacityValue = VendingMachineHelper.STARTING_HEIGHT + MaxCapacityUpgrades;
@@ -210,6 +217,265 @@ internal static class VendingEnhancementCore
             OnModuleBayChanged(machine);
         });
         machine.contentWindow.Validate();
+    }
+
+    internal static bool IsAutoCollectEnabled(GameItem machine)
+    {
+        return machine != null && machine.IsTag(AutoCollectTag);
+    }
+
+    internal static void SetAutoCollectEnabled(GameItem machine, bool enabled)
+    {
+        if (machine == null)
+        {
+            return;
+        }
+        // 必须触发状态校验同步 modifiedState，否则 IsTag 读取不到最新值。
+        if (enabled)
+        {
+            machine.EnableTag(AutoCollectTag, skipValidate: false);
+        }
+        else
+        {
+            machine.DisableTag(AutoCollectTag, skipValidate: false);
+        }
+    }
+
+    /// <summary>
+    /// 在控制面板中重排现金提示与转出按钮，并追加默认关闭的自动收款开关按钮，使双按钮同款同宽居中。
+    /// </summary>
+    internal static void AttachAutoCollectControl(GameItem machine)
+    {
+        if (machine == null || machine.contentWindow?.childElement is not MachineryPanelRow row)
+        {
+            return;
+        }
+
+        MachineryPanel controlPanel = row.GetPanel(ControlPanelRole);
+        if (controlPanel?.content is not GridPixelElement oldGrid || oldGrid.gridHeight != 2)
+        {
+            return;
+        }
+
+        PixelElement cashLabel = oldGrid.GetElement(0, 0);
+        PixelElement transferButton = oldGrid.GetElement(0, 1);
+        if (cashLabel == null || transferButton == null)
+        {
+            return;
+        }
+
+        oldGrid.Detach(cashLabel);
+        oldGrid.Detach(transferButton);
+
+        AutoCollectToggleButton autoCollectButton = null;
+        autoCollectButton = new AutoCollectToggleButton(
+            ModHelper.GetLocalized(VendingEnhancementMod.ModId, "ui_auto_collect_toggle"),
+            delegate
+            {
+                if (!VendingEnhancementMod.Active)
+                {
+                    return;
+                }
+                bool next = !IsAutoCollectEnabled(machine);
+                SetAutoCollectEnabled(machine, next);
+                ApplyAutoCollectButtonVisual(autoCollectButton, next);
+            });
+        ApplyAutoCollectButtonVisual(autoCollectButton, IsAutoCollectEnabled(machine));
+        AlignControlButtonsWidth(transferButton as MachineryButton, autoCollectButton);
+
+        GridPixelElement newGrid = new GridPixelElement(1, 3, isCentered: true);
+        newGrid.SetSpacing(0, ControlRowSpacing);
+        newGrid.Attach(cashLabel, 0, 0, ControlColumnMinWidth, ControlCashMinHeight);
+        newGrid.Attach(transferButton, 0, 1, ControlColumnMinWidth, ControlButtonMinHeight);
+        newGrid.Attach(autoCollectButton, 0, 2, ControlColumnMinWidth, ControlButtonMinHeight);
+
+        controlPanel.SetContent(newGrid);
+        if (oldGrid.handler != null)
+        {
+            UnityEngine.Object.Destroy(oldGrid.handler.gameObject);
+        }
+        machine.contentWindow.Validate();
+    }
+
+    /// <summary>
+    /// 在读档或打开窗口时同步自动收款按钮的开关颜色与本地化文案。
+    /// </summary>
+    internal static void SyncAutoCollectControl(GameItem machine)
+    {
+        if (!IsTargetVending(machine) || machine.contentWindow?.childElement is not MachineryPanelRow row)
+        {
+            return;
+        }
+
+        MachineryPanel controlPanel = row.GetPanel(ControlPanelRole);
+        if (controlPanel?.content is not GridPixelElement grid || grid.gridHeight < 3)
+        {
+            return;
+        }
+
+        if (grid.GetElement(0, 2) is AutoCollectToggleButton button)
+        {
+            ApplyAutoCollectButtonVisual(button, IsAutoCollectEnabled(machine));
+            AlignControlButtonsWidth(grid.GetElement(0, 1) as MachineryButton, button);
+        }
+    }
+
+    private static void ApplyAutoCollectButtonVisual(AutoCollectToggleButton button, bool enabled)
+    {
+        if (button == null)
+        {
+            return;
+        }
+        button.SetText(ModHelper.GetLocalized(VendingEnhancementMod.ModId, "ui_auto_collect_toggle"));
+        button.SetDescription(ModHelper.GetLocalized(VendingEnhancementMod.ModId, "ui_auto_collect_toggle_tip"));
+        button.SetActiveState(enabled);
+    }
+
+    private static void AlignControlButtonsWidth(MachineryButton transferButton, MachineryButton autoCollectButton)
+    {
+        if (transferButton == null || autoCollectButton == null)
+        {
+            return;
+        }
+        transferButton.SetSize(-1, ControlButtonMinHeight);
+        autoCollectButton.SetSize(-1, ControlButtonMinHeight);
+        int width = Mathf.Max(ControlColumnMinWidth, Mathf.Max(transferButton.widthPixels, autoCollectButton.widthPixels));
+        transferButton.SetSize(width, ControlButtonMinHeight);
+        autoCollectButton.SetSize(width, ControlButtonMinHeight);
+    }
+
+    /// <summary>
+    /// 与原版 MachineryButton 同款的切换按钮：关闭时为原版灰色，开启时按钮底色保持绿色。
+    /// </summary>
+    private sealed class AutoCollectToggleButton : MachineryButton
+    {
+        private static readonly Color ActiveNormalTint = new Color(0.66f, 0.96f, 0.60f, 1f);
+        private static readonly Color ActiveHoverTint = new Color(0.76f, 1.00f, 0.70f, 1f);
+        private static readonly Color ActivePressedTint = new Color(0.56f, 0.86f, 0.50f, 1f);
+
+        private readonly Image plateImage;
+        private bool isActive;
+        private bool isHovering;
+        private bool isPressing;
+
+        public AutoCollectToggleButton(string text, Action callback)
+            : base(text, callback)
+        {
+            Transform plateTransform = handler?.transform.Find("Node (MachineryButton)");
+            plateImage = plateTransform != null ? plateTransform.GetComponent<Image>() : null;
+        }
+
+        public void SetActiveState(bool active)
+        {
+            isActive = active;
+            ApplyPlateTint();
+        }
+
+        protected override void OnDefocus()
+        {
+            isHovering = false;
+            isPressing = false;
+            base.OnDefocus();
+            ApplyPlateTint();
+        }
+
+        protected override void OnHover()
+        {
+            isHovering = true;
+            isPressing = false;
+            base.OnHover();
+            ApplyPlateTint();
+        }
+
+        protected override void OnPress()
+        {
+            isPressing = true;
+            base.OnPress();
+            ApplyPlateTint();
+        }
+
+        protected override void OnReset()
+        {
+            isHovering = false;
+            isPressing = false;
+            base.OnReset();
+            ApplyPlateTint();
+        }
+
+        protected override void OnEnable()
+        {
+            base.OnEnable();
+            ApplyPlateTint();
+        }
+
+        protected override void OnDisable()
+        {
+            base.OnDisable();
+            ApplyPlateTint();
+        }
+
+        private void ApplyPlateTint()
+        {
+            if (plateImage == null || isDisabled)
+            {
+                return;
+            }
+            if (!isActive)
+            {
+                plateImage.color = Color.white;
+                return;
+            }
+            plateImage.color = isPressing
+                ? ActivePressedTint
+                : (isHovering ? ActiveHoverTint : ActiveNormalTint);
+        }
+    }
+
+    /// <summary>
+    /// 过夜结算完成后，如开启了自动收款且机内有现金，则自动转入玩家钱包并记录夜间日志。
+    /// </summary>
+    internal static void TryAutoCollectCash(GameItem machine)
+    {
+        if (!IsTargetVending(machine) || !IsAutoCollectEnabled(machine))
+        {
+            return;
+        }
+
+        int cash = machine.GetTagReadonly(VendingMachineHelper.VENDING_CASH).GetInt();
+        if (cash <= 0)
+        {
+            return;
+        }
+
+        VendingMachineHelper.TransferCashToPlayer(machine);
+        RefreshControlCashLabel(machine);
+
+        string machineName = string.IsNullOrEmpty(machine.name)
+            ? LocHelper.GetLocalizedItem(IsVendingFountain(machine) ? "item_vending_fountain_name" : "item_vending_machine_name")
+            : machine.name;
+        PlayerStore.Instance?.AddNightLog(
+            ModHelper.GetLocalized(VendingEnhancementMod.ModId, "nightlog_auto_collect", machineName, cash),
+            "7ac77a");
+    }
+
+    private static void RefreshControlCashLabel(GameItem machine)
+    {
+        if (machine?.contentWindow?.childElement is not MachineryPanelRow row)
+        {
+            return;
+        }
+
+        MachineryPanel controlPanel = row.GetPanel(ControlPanelRole);
+        if (controlPanel?.content is not GridPixelElement grid || grid.gridHeight < 1)
+        {
+            return;
+        }
+
+        if (grid.GetElement(0, 0) is MachineryText cashLabel)
+        {
+            int cash = machine.GetTagReadonly(VendingMachineHelper.VENDING_CASH).GetInt();
+            cashLabel.SetText(LocHelper.GetLocalizedMechanic("mech_vending_cash_label", cash));
+        }
     }
 
     private static void OnModuleBayChanged(GameItem machine)

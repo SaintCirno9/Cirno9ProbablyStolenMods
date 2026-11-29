@@ -2,9 +2,10 @@
   <PropertyGroup>
     <AssemblyName>VendingMachineEnhancement</AssemblyName>
     <RootNamespace>VendingMachineEnhancement</RootNamespace>
-    <Version>1.0.1</Version>
+    <Version>1.1.0</Version>
   </PropertyGroup>
   <ItemGroup>
     <Reference Include="UnityEngine.AudioModule" HintPath="$(GameManagedDir)UnityEngine.AudioModule.dll" Private="false" />
+    <Reference Include="UnityEngine.UI" HintPath="$(GameManagedDir)UnityEngine.UI.dll" Private="false" />
   </ItemGroup>
 </Project>

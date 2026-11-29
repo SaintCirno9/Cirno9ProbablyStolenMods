@@ -24,7 +24,21 @@ internal static class VendingMachineCreatePatch
         }
 
         VendingEnhancementCore.AttachModuleBay(__result, isFountain: false);
+        VendingEnhancementCore.AttachAutoCollectControl(__result);
         VendingEnhancementCore.RecomputeModulesAndPower(__result, recomputeTempStats: false);
+
+        if (__result.contentWindow != null)
+        {
+            Action prevOpen = __result.contentWindow.openCallback;
+            __result.contentWindow.openCallback = delegate
+            {
+                prevOpen?.Invoke();
+                if (VendingEnhancementMod.Active)
+                {
+                    VendingEnhancementCore.SyncAutoCollectControl(__result);
+                }
+            };
+        }
 
         Action<GameItem> prevOnLoaded = __result.onLoaded;
         __result.onLoaded = delegate(GameItem gameItem)
@@ -39,6 +53,7 @@ internal static class VendingMachineCreatePatch
                 prevOnLoaded?.Invoke(gameItem);
                 VendingEnhancementCore.EnsureMachineTags(gameItem);
                 MachineHelper.LoadUpgrade(gameItem);
+                VendingEnhancementCore.SyncAutoCollectControl(gameItem);
                 gameItem.contentWindow?.Validate();
                 gameItem.Validate();
                 VendingEnhancementCore.RecomputeModulesAndPower(gameItem, recomputeTempStats: true);
@@ -47,6 +62,7 @@ internal static class VendingMachineCreatePatch
             VendingEnhancementCore.EnsureMachineTags(gameItem);
             MachineHelper.LoadUpgrade(gameItem);
             VendingEnhancementCore.ApplyVendingCapacityShape(gameItem);
+            VendingEnhancementCore.SyncAutoCollectControl(gameItem);
             gameItem.contentWindow?.Validate();
             gameItem.Validate();
             VendingEnhancementCore.TrySafeUpdateVendingSprite(gameItem);
@@ -73,6 +89,7 @@ internal static class VendingMachineCreatePatch
                     VendingEnhancementCore.VendingNightRan = false;
                     VendingEnhancementCore.OnVendingNightActioned(__result);
                 }
+                VendingEnhancementCore.TryAutoCollectCash(__result);
             }
         };
     }
@@ -93,7 +110,21 @@ internal static class VendingFountainCreatePatch
         }
 
         VendingEnhancementCore.AttachModuleBay(__result, isFountain: true);
+        VendingEnhancementCore.AttachAutoCollectControl(__result);
         VendingEnhancementCore.RecomputeModulesAndPower(__result, recomputeTempStats: false);
+
+        if (__result.contentWindow != null)
+        {
+            Action prevOpen = __result.contentWindow.openCallback;
+            __result.contentWindow.openCallback = delegate
+            {
+                prevOpen?.Invoke();
+                if (VendingEnhancementMod.Active)
+                {
+                    VendingEnhancementCore.SyncAutoCollectControl(__result);
+                }
+            };
+        }
 
         Action<GameItem> prevOnLoaded = __result.onLoaded;
         __result.onLoaded = delegate(GameItem gameItem)
@@ -105,6 +136,7 @@ internal static class VendingFountainCreatePatch
             }
             VendingEnhancementCore.EnsureMachineTags(gameItem);
             MachineHelper.LoadUpgrade(gameItem);
+            VendingEnhancementCore.SyncAutoCollectControl(gameItem);
             VendingEnhancementCore.RecomputeModulesAndPower(gameItem, recomputeTempStats: true);
             gameItem.contentWindow?.Validate();
             gameItem.Validate();
@@ -130,6 +162,7 @@ internal static class VendingFountainCreatePatch
                     VendingEnhancementCore.FountainNightRan = false;
                     VendingEnhancementCore.OnVendingNightActioned(__result);
                 }
+                VendingEnhancementCore.TryAutoCollectCash(__result);
             }
         };
     }

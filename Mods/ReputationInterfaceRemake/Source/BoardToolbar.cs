@@ -5,7 +5,7 @@ using UnityEngine.UI;
 
 namespace ReputationInterfaceRemake;
 
-/// <summary>统一绘制第三方顶部控件，只转发点击，不修改原按钮的层级或样式。</summary>
+/// <summary>当帮派与投资页签和势力声望扩展入口同时存在时，统一重排顶部控件，只转发点击，不修改原按钮的层级或样式。</summary>
 internal sealed class BoardToolbar
 {
     private static readonly Color ButtonColor = new Color(0.71f, 0.74f, 0.67f);
@@ -47,6 +47,8 @@ internal sealed class BoardToolbar
     {
         Restore();
         Transform panel = root.parent;
+        GameObject candidateTabs = null;
+        Button[] tabButtons = null;
         // 重新打开时旧页签可能还在等待销毁，取本次 OpenUI 最后创建的直接子对象。
         for (int i = panel.childCount - 1; i >= 0; i--)
         {
@@ -54,39 +56,54 @@ internal sealed class BoardToolbar
             if (child.name == "HENCH_PARTNER_TABS" && child.gameObject.activeSelf)
             {
                 Button[] buttons = child.GetComponentsInChildren<Button>();
-                if (buttons.Length == 2 && factions.Bind(buttons[0]) && people.Bind(buttons[1]))
+                if (buttons.Length == 2)
                 {
-                    originalTabs = child.gameObject;
-                    originalTabs.SetActive(false);
+                    candidateTabs = child.gameObject;
+                    tabButtons = buttons;
                 }
                 break;
             }
         }
-        Transform original = panel.Find("FRE_ReputationJournalShortcut");
-        if (original != null && original.gameObject.activeSelf && journal.Bind(original.GetComponent<Button>()))
+        GameObject candidateJournal = null;
+        Button journalButton = null;
+        for (int i = panel.childCount - 1; i >= 0; i--)
         {
-            originalJournal = original.gameObject;
-            originalJournal.SetActive(false);
-        }
-        bool hasTabs = originalTabs != null;
-        if (hasTabs)
-        {
-            // 人物页同样会在重开窗口时替换，避免对待销毁的旧对象预留空间。
-            for (int i = panel.childCount - 1; i >= 0; i--)
+            Transform child = panel.GetChild(i);
+            if (child.name == "FRE_ReputationJournalShortcut" && child.gameObject.activeSelf)
             {
-                if (panel.GetChild(i) is RectTransform child && child.name == "HENCH_PARTNER_UI")
-                {
-                    peoplePage = child;
-                    originalPeopleTop = child.offsetMax.y;
-                    break;
-                }
+                candidateJournal = child.gameObject;
+                journalButton = child.GetComponent<Button>();
+                break;
             }
         }
-        factions.SetVisible(hasTabs);
-        people.SetVisible(hasTabs);
-        journal.SetVisible(originalJournal != null);
+        // 仅当两个模组的顶部控件同时启用时才重排位置，避免单开时改变原按钮位置。
+        if (candidateTabs == null || candidateJournal == null
+            || !factions.Bind(tabButtons[0]) || !people.Bind(tabButtons[1]) || !journal.Bind(journalButton))
+        {
+            factions.Bind(null);
+            people.Bind(null);
+            journal.Bind(null);
+            return;
+        }
+        originalTabs = candidateTabs;
+        originalTabs.SetActive(false);
+        originalJournal = candidateJournal;
+        originalJournal.SetActive(false);
+        // 人物页同样会在重开窗口时替换，避免对待销毁的旧对象预留空间。
+        for (int i = panel.childCount - 1; i >= 0; i--)
+        {
+            if (panel.GetChild(i) is RectTransform child && child.name == "HENCH_PARTNER_UI")
+            {
+                peoplePage = child;
+                originalPeopleTop = child.offsetMax.y;
+                break;
+            }
+        }
+        factions.SetVisible(true);
+        people.SetVisible(true);
+        journal.SetVisible(true);
         root.SetAsLastSibling();
-        root.gameObject.SetActive(hasTabs || originalJournal != null);
+        root.gameObject.SetActive(true);
         lastWidth = -1f;
     }
 
@@ -96,18 +113,17 @@ internal sealed class BoardToolbar
         {
             return 0f;
         }
-        bool hasTabs = originalTabs != null;
-        factions.UpdateState(hasTabs && !peopleOpen);
-        people.UpdateState(hasTabs && peopleOpen);
+        factions.UpdateState(!peopleOpen);
+        people.UpdateState(peopleOpen);
         journal.UpdateState(selected: false);
         float width = root.rect.width;
         if (width > 0f && !Mathf.Approximately(width, lastWidth))
         {
             lastWidth = width;
-            float tabWidth = Mathf.Min(96f, Mathf.Max(0f, (width * (originalJournal != null ? 0.58f : 1f) - Gap) * 0.5f));
+            float tabWidth = Mathf.Min(96f, Mathf.Max(0f, (width * 0.58f - Gap) * 0.5f));
             factions.Place(0f, tabWidth);
             people.Place(tabWidth + Gap, tabWidth);
-            journal.Place(0f, Mathf.Min(156f, hasTabs ? width * 0.39f : width));
+            journal.Place(0f, Mathf.Min(156f, width * 0.39f));
         }
         PlacePeoplePage();
         // 工具栏独立于势力列表；只有覆盖到刻度区域时才让列表下移。

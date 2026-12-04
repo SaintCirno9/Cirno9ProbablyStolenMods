@@ -2,7 +2,7 @@
 
 - ID：`cirno9.vending_machine_enhancement`
 - 作者：SaintCirno9
-- 版本：1.2.0
+- 版本：1.2.1
 - Steam 创意工坊：[3843312107](https://steamcommunity.com/sharedfiles/filedetails/?id=3843312107)
 
 ## 功能

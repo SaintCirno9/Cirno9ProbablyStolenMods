@@ -71,11 +71,13 @@ public sealed class VendingEnhancementMod : IMod
         VendingEnhancementCore.ResetTransientState();
         Active = true;
         ModHook.OnCreateTooltipEarly += VendingEnhancementCore.AddVendingItemTooltip;
+        ModHook.OnGameLoadedLate += DeferredNightPatches.EnsureInstalled;
         Log?.Log("已启用：两种自动售货机现已支持改装模组、容量升级上限翻倍至 20 次（最大 14×16）以及窗口位置保存。");
     }
 
     public void OnDisable()
     {
+        ModHook.OnGameLoadedLate -= DeferredNightPatches.EnsureInstalled;
         ModHook.OnCreateTooltipEarly -= VendingEnhancementCore.AddVendingItemTooltip;
         Active = false;
         VendingEnhancementCore.ResetTransientState();

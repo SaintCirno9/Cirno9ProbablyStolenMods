@@ -476,10 +476,14 @@ internal static class VendingCheckSoldItemPatch
 
 /// <summary>
 /// 记录售货机当晚结算上下文，并在调用点注入质量售价加成，供模组使用后效果与结算价值使用。
+/// 由 DeferredNightPatches 在进入游戏后延后安装，避免加载期编译 DMD 提前触发 ItemFeatureList 静态本地化缓存。
 /// </summary>
 [HarmonyPatch(typeof(VendingMachineHelper), nameof(VendingMachineHelper.HandleNight))]
 internal static class VendingHandleNightPatch
 {
+    [HarmonyPrepare]
+    public static bool Prepare() => DeferredNightPatches.AllowPatching;
+
     internal struct SellingContextState
     {
         public GameItem Machine;
@@ -520,10 +524,14 @@ internal static class VendingHandleNightPatch
 
 /// <summary>
 /// 饮水机夜间售水按性能模组百分比增加或减少售水轮次。
+/// 由 DeferredNightPatches 在进入游戏后延后安装。
 /// </summary>
 [HarmonyPatch(typeof(VendingFountainHelper), nameof(VendingFountainHelper.HandleNight))]
 internal static class FountainHandleNightPatch
 {
+    [HarmonyPrepare]
+    public static bool Prepare() => DeferredNightPatches.AllowPatching;
+
     internal struct FountainNightState
     {
         public bool IsOuter;
@@ -593,10 +601,14 @@ internal static class FountainHandleNightPatch
 
 /// <summary>
 /// 在饮水机单次售水计算价值时注入当前饮水机上下文并调整售价加成特征，使质量加成实时生效。
+/// 由 DeferredNightPatches 在进入游戏后延后安装，避免加载期编译 DMD 提前触发 WaterFeatureHelper / ItemConditionList / ItemFeatureList 静态本地化缓存。
 /// </summary>
 [HarmonyPatch(typeof(VendingFountainHelper), nameof(VendingFountainHelper.SimulateWaterSale))]
 internal static class FountainSimulateWaterSalePatch
 {
+    [HarmonyPrepare]
+    public static bool Prepare() => DeferredNightPatches.AllowPatching;
+
     [HarmonyPrefix]
     public static bool Prefix(GameItem vendingMachine, out GameItem __state)
     {
@@ -656,6 +668,91 @@ internal static class VendingBonusTranspilerHelper
             VendingEnhancementMod.LogWarning($"{targetName} Transpiler 未匹配到 ItemFeatureList.VendingMachineBonus 调用，质量售价加成可能无法生效。");
         }
         return codes;
+    }
+}
+
+/// <summary>
+/// 延迟安装会间接引用 WaterFeatureHelper / ItemConditionList / ItemFeatureList 的夜间结算补丁：
+/// ModLoader.Awake() 执行 PatchAll() 时由 [HarmonyPrepare] 跳过；
+/// 待进入游戏（ModHook.OnGameLoadedLate，游戏已完成语言切换）后再沿用同一 owner 补装。
+/// </summary>
+internal static class DeferredNightPatches
+{
+    private const string HarmonyOwner = "mod." + VendingEnhancementMod.ModId;
+
+    internal static bool AllowPatching { get; private set; }
+
+    internal static void EnsureInstalled()
+    {
+        if (!VendingEnhancementMod.Active)
+        {
+            return;
+        }
+
+        Harmony harmony = new Harmony(HarmonyOwner);
+        int installedCount = 0;
+
+        AllowPatching = true;
+        try
+        {
+            installedCount += TryInstallPatch(
+                harmony,
+                typeof(VendingHandleNightPatch),
+                AccessTools.Method(typeof(VendingMachineHelper), nameof(VendingMachineHelper.HandleNight)));
+            installedCount += TryInstallPatch(
+                harmony,
+                typeof(FountainHandleNightPatch),
+                AccessTools.Method(typeof(VendingFountainHelper), nameof(VendingFountainHelper.HandleNight)));
+            installedCount += TryInstallPatch(
+                harmony,
+                typeof(FountainSimulateWaterSalePatch),
+                AccessTools.Method(typeof(VendingFountainHelper), nameof(VendingFountainHelper.SimulateWaterSale)));
+        }
+        finally
+        {
+            AllowPatching = false;
+        }
+
+        if (installedCount > 0)
+        {
+            VendingEnhancementMod.Log?.Log($"已延后安装 {installedCount} 个夜间结算补丁。");
+        }
+    }
+
+    private static int TryInstallPatch(Harmony harmony, Type patchClass, MethodBase targetMethod)
+    {
+        if (targetMethod == null)
+        {
+            VendingEnhancementMod.LogWarning($"延后补丁 {patchClass.Name} 未找到目标方法，已跳过。");
+            return 0;
+        }
+
+        if (IsAlreadyPatchedByOwner(targetMethod))
+        {
+            return 0;
+        }
+
+        try
+        {
+            harmony.CreateClassProcessor(patchClass).Patch();
+            if (!IsAlreadyPatchedByOwner(targetMethod))
+            {
+                VendingEnhancementMod.LogWarning($"延后补丁 {patchClass.Name} 安装后未在 Harmony 注册表中检测到 owner={HarmonyOwner}。");
+                return 0;
+            }
+            return 1;
+        }
+        catch (Exception ex)
+        {
+            VendingEnhancementMod.LogWarning($"延后补丁 {patchClass.Name} 安装失败：{ex}");
+            return 0;
+        }
+    }
+
+    private static bool IsAlreadyPatchedByOwner(MethodBase targetMethod)
+    {
+        Patches info = Harmony.GetPatchInfo(targetMethod);
+        return info != null && info.Owners != null && info.Owners.Contains(HarmonyOwner);
     }
 }
 

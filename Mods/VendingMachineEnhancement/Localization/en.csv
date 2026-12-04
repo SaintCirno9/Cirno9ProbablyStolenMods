@@ -5,12 +5,16 @@ config_performance_coefficient,Performance Effect (%)
 config_performance_coefficient_help,"Scales the Performance module effect on vending attractiveness and nightly water sale rounds. Default: {0}%. Set to 0 to disable this effect."
 config_guaranteed_step,Guaranteed Sale Step (Over 100)
 config_guaranteed_step_help,"Extra attractiveness needed per +1 guaranteed sale above 100 effective attractiveness. Default: {0}. Set to 0 to keep the vanilla cap of 3."
+config_luxury_guaranteed_threshold,Luxury Guarantee Performance Threshold (%)
+config_luxury_guaranteed_threshold_help,"Effective Performance bonus required for a vending machine to guarantee at least 1 luxury item sale per night (prioritizing the highest-priced luxury item). Default: {0}%. Set to 0 to disable."
 config_enable_capacity_expansion,Enable 20-Level Capacity Expansion (up to 14x16)
 config_enable_capacity_expansion_help,"Disable to let vanilla or another vending expansion mod (such as More Vending Machines) handle capacity upgrades while keeping module bays and window position memory."
 tooltip_price_bonus,Vending Price Bonus: +{0}%
 tooltip_vending_item_payout,Vending Sale Price: {0}
 tooltip_vending_item_not_for_sale,Vending Sale Price: Not eligible
 tooltip_effective_attractiveness,Effective Attractiveness: {0} (Guaranteed: {1})
+tooltip_luxury_guaranteed_active,"Luxury Guarantee: Active (1/night, threshold +{0}% Performance)"
+tooltip_luxury_guaranteed_progress,"Luxury Guarantee: Requires +{0}% Performance (Current: +{1}%)"
 tooltip_fountain_rounds_fixed,Nightly Sale Rounds: {0}x
 tooltip_fountain_rounds_chance,Nightly Sale Rounds: {0}x (+{1}% chance for +1)
 tooltip_fountain_rounds_reduced,Nightly Sale Rounds: {0}% chance for 1x

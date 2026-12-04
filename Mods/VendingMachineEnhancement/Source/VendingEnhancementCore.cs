@@ -44,8 +44,9 @@ internal static class VendingEnhancementCore
         (14, 16),
     };
 
-    // 夜间售货与售水执行上下文，用于在补丁间传递当前工作的机器并避免递归重入。
+    // 夜间售货与售水执行上下文，用于在补丁间传递当前工作的机器与货仓并避免递归重入。
     internal static GameItem ActiveSellingMachine;
+    internal static GameInventory ActiveSellingInventory;
     internal static bool VendingNightRan;
     internal static bool FountainNightRan;
     internal static bool InFountainExtraRound;
@@ -53,6 +54,7 @@ internal static class VendingEnhancementCore
     internal static void ResetTransientState()
     {
         ActiveSellingMachine = null;
+        ActiveSellingInventory = null;
         VendingNightRan = false;
         FountainNightRan = false;
         InFountainExtraRound = false;
@@ -585,6 +587,74 @@ internal static class VendingEnhancementCore
         return (int)Math.Clamp((long)perfBonus * VendingEnhancementMod.PerformanceCoefficient / 100, int.MinValue, int.MaxValue);
     }
 
+    /// <summary>
+    /// 判断售货机是否达到“每晚保底售出 1 件奢侈品”的有效性能阈值。
+    /// </summary>
+    internal static bool IsLuxuryGuaranteedActive(GameItem machine)
+    {
+        int threshold = VendingEnhancementMod.LuxuryGuaranteedPerformanceThreshold;
+        if (threshold <= 0 || !IsVendingMachine(machine))
+        {
+            return false;
+        }
+        return GetEffectivePerformanceBonus(machine) >= threshold;
+    }
+
+    /// <summary>
+    /// 当有效性能达到阈值且当晚尚无奢侈品成交时，直接扫描售货机完整库存（跳过 CheckEligibleItem 同标识随机衰减，
+    /// 保留原版 price > 0 与非漏斗的基础售卖资格），保底售出 1 件标价最高的奢侈品。
+    /// </summary>
+    internal static void ApplyLuxuryGuaranteedSale(GameItem machine, List<GameItem> eligibleItems, List<GameItem> soldItems)
+    {
+        if (!VendingEnhancementMod.Active
+            || soldItems == null
+            || !IsLuxuryGuaranteedActive(machine))
+        {
+            return;
+        }
+
+        for (int i = 0; i < soldItems.Count; i++)
+        {
+            if (soldItems[i] != null && soldItems[i].IsGameItemType("LUXURY_ITEM"))
+            {
+                return;
+            }
+        }
+
+        List<GameItem> sourceItems = (ActiveSellingMachine == machine ? ActiveSellingInventory?.childItems : null)
+            ?? VendingMachineHelper.GetVendingInventory(machine)?.childItems
+            ?? eligibleItems;
+        if (sourceItems == null || sourceItems.Count == 0)
+        {
+            return;
+        }
+
+        GameItem bestLuxury = null;
+        int bestPrice = 0;
+        for (int i = 0; i < sourceItems.Count; i++)
+        {
+            GameItem candidate = sourceItems[i];
+            if (candidate == null
+                || !candidate.IsGameItemType("LUXURY_ITEM")
+                || HopperHelper.IsHopper(candidate)
+                || soldItems.Contains(candidate))
+            {
+                continue;
+            }
+            int price = VendingMachineHelper.GetVendingPrice(candidate);
+            if (price > bestPrice)
+            {
+                bestPrice = price;
+                bestLuxury = candidate;
+            }
+        }
+
+        if (bestLuxury != null)
+        {
+            soldItems.Add(bestLuxury);
+        }
+    }
+
     internal static int GetGuaranteedSaleCount(int attractiveness)
     {
         if (attractiveness < 25)
@@ -612,6 +682,21 @@ internal static class VendingEnhancementCore
         int qualityBonus = MachineryHelper.GetCurrentQualityBonus(machine);
         long priceBonus = BaseVendingPriceBonus + (long)qualityBonus * VendingEnhancementMod.QualityCoefficient / 100;
         return (int)Math.Clamp(priceBonus, 0, int.MaxValue);
+    }
+
+    /// <summary>
+    /// 在售货机或饮水机结算期间，将原版 +10% 售价加成特征调整为含质量模组加成的总值。
+    /// 通过调用点 Transpiler 注入，避免加载期直接补丁 ItemFeatureList 提前触发其静态本地化缓存。
+    /// </summary>
+    internal static ItemFeature ApplyActivePriceBonus(ItemFeature bonus)
+    {
+        if (!VendingEnhancementMod.Active || bonus == null || ActiveSellingMachine == null)
+        {
+            return bonus;
+        }
+        int totalBonus = GetTotalPriceBonusPercent(ActiveSellingMachine);
+        bonus.SetPreExposedValueMod(totalBonus);
+        return bonus;
     }
 
     internal static void AddVendingItemTooltip(RichTextBuilder builder, GameItem item)

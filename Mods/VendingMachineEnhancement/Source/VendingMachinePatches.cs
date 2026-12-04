@@ -433,7 +433,7 @@ internal static class VendingCheckSoldItemPatch
         List<CodeInstruction> codes = instructions.ToList();
         if (getTagReadonly == null || getInt == null || getEffective == null)
         {
-            VendingEnhancementMod.Log?.Warning("CheckSoldItem Transpiler 未能解析目标方法，已回退为原版吸引力读取。");
+            VendingEnhancementMod.LogWarning("CheckSoldItem Transpiler 未能解析目标方法，已回退为原版吸引力读取。");
             return codes;
         }
 
@@ -458,35 +458,63 @@ internal static class VendingCheckSoldItemPatch
 
         if (replaced == 0)
         {
-            VendingEnhancementMod.Log?.Warning("CheckSoldItem Transpiler 未匹配到 VENDING_ATTRACTIVENESS 读取序列，已回退为原版逻辑。");
+            VendingEnhancementMod.LogWarning("CheckSoldItem Transpiler 未匹配到 VENDING_ATTRACTIVENESS 读取序列，已回退为原版逻辑。");
         }
         return codes;
+    }
+
+    [HarmonyPostfix]
+    public static void Postfix(GameItem vendingMachine, List<GameItem> eligibleItems, List<GameItem> __result, bool __runOriginal)
+    {
+        if (!__runOriginal)
+        {
+            return;
+        }
+        VendingEnhancementCore.ApplyLuxuryGuaranteedSale(vendingMachine, eligibleItems, __result);
     }
 }
 
 /// <summary>
-/// 记录售货机当晚结算上下文，供价格加成与模组使用后效果触发。
+/// 记录售货机当晚结算上下文，并在调用点注入质量售价加成，供模组使用后效果与结算价值使用。
 /// </summary>
 [HarmonyPatch(typeof(VendingMachineHelper), nameof(VendingMachineHelper.HandleNight))]
 internal static class VendingHandleNightPatch
 {
-    [HarmonyPrefix]
-    public static bool Prefix(GameItem vendingMachine, out GameItem __state)
+    internal struct SellingContextState
     {
-        __state = VendingEnhancementCore.ActiveSellingMachine;
+        public GameItem Machine;
+        public GameInventory Inventory;
+    }
+
+    [HarmonyPrefix]
+    public static bool Prefix(GameItem vendingMachine, GameInventory vendingInventory, out SellingContextState __state)
+    {
+        __state = new SellingContextState
+        {
+            Machine = VendingEnhancementCore.ActiveSellingMachine,
+            Inventory = VendingEnhancementCore.ActiveSellingInventory,
+        };
         if (!VendingEnhancementMod.Active)
         {
             return true;
         }
         VendingEnhancementCore.VendingNightRan = true;
         VendingEnhancementCore.ActiveSellingMachine = vendingMachine;
+        VendingEnhancementCore.ActiveSellingInventory = vendingInventory;
         return true;
     }
 
-    [HarmonyFinalizer]
-    public static void Finalizer(GameItem __state)
+    [HarmonyTranspiler]
+    public static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
     {
-        VendingEnhancementCore.ActiveSellingMachine = __state;
+        return VendingBonusTranspilerHelper.InjectPriceBonus(instructions, "VendingMachineHelper.HandleNight");
+    }
+
+    [HarmonyFinalizer]
+    public static void Finalizer(SellingContextState __state)
+    {
+        VendingEnhancementCore.ActiveSellingMachine = __state.Machine;
+        VendingEnhancementCore.ActiveSellingInventory = __state.Inventory;
     }
 }
 
@@ -564,7 +592,7 @@ internal static class FountainHandleNightPatch
 }
 
 /// <summary>
-/// 在饮水机单次售水计算价值时注入当前饮水机上下文，使质量加成实时生效。
+/// 在饮水机单次售水计算价值时注入当前饮水机上下文并调整售价加成特征，使质量加成实时生效。
 /// </summary>
 [HarmonyPatch(typeof(VendingFountainHelper), nameof(VendingFountainHelper.SimulateWaterSale))]
 internal static class FountainSimulateWaterSalePatch
@@ -580,6 +608,12 @@ internal static class FountainSimulateWaterSalePatch
         return true;
     }
 
+    [HarmonyTranspiler]
+    public static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
+    {
+        return VendingBonusTranspilerHelper.InjectPriceBonus(instructions, "VendingFountainHelper.SimulateWaterSale");
+    }
+
     [HarmonyFinalizer]
     public static void Finalizer(GameItem __state)
     {
@@ -588,20 +622,40 @@ internal static class FountainSimulateWaterSalePatch
 }
 
 /// <summary>
-/// 在原版 +10% 售价加成上叠加按设置折算的质量加成。
+/// 在原版调用 ItemFeatureList.VendingMachineBonus() 的位置紧跟注入售价加成调整，
+/// 避免直接补丁 ItemFeatureList 导致加载期提前触发其静态本地化字典 CategoryNames 初始化。
 /// </summary>
-[HarmonyPatch(typeof(ItemFeatureList), nameof(ItemFeatureList.VendingMachineBonus))]
-internal static class VendingBonusFeaturePatch
+internal static class VendingBonusTranspilerHelper
 {
-    [HarmonyPostfix]
-    public static void Postfix(ItemFeature __result)
+    internal static IEnumerable<CodeInstruction> InjectPriceBonus(IEnumerable<CodeInstruction> instructions, string targetName)
     {
-        if (!VendingEnhancementMod.Active || __result == null || VendingEnhancementCore.ActiveSellingMachine == null)
+        MethodInfo applyBonus = AccessTools.Method(typeof(VendingEnhancementCore), nameof(VendingEnhancementCore.ApplyActivePriceBonus), new[] { typeof(ItemFeature) });
+        List<CodeInstruction> codes = instructions.ToList();
+        if (applyBonus == null)
         {
-            return;
+            VendingEnhancementMod.LogWarning($"{targetName} Transpiler 未能解析 ApplyActivePriceBonus，已回退为原版售价加成。");
+            return codes;
         }
-        int totalBonus = VendingEnhancementCore.GetTotalPriceBonusPercent(VendingEnhancementCore.ActiveSellingMachine);
-        __result.SetPreExposedValueMod(totalBonus);
+
+        int injected = 0;
+        for (int i = 0; i < codes.Count; i++)
+        {
+            if (codes[i].opcode == OpCodes.Call
+                && codes[i].operand is MethodInfo mi
+                && string.Equals(mi.Name, "VendingMachineBonus", StringComparison.Ordinal)
+                && string.Equals(mi.DeclaringType?.Name, "ItemFeatureList", StringComparison.Ordinal))
+            {
+                codes.Insert(i + 1, new CodeInstruction(OpCodes.Call, applyBonus));
+                i++;
+                injected++;
+            }
+        }
+
+        if (injected == 0)
+        {
+            VendingEnhancementMod.LogWarning($"{targetName} Transpiler 未匹配到 ItemFeatureList.VendingMachineBonus 调用，质量售价加成可能无法生效。");
+        }
+        return codes;
     }
 }
 
@@ -653,6 +707,25 @@ internal static class VendingCoreTooltipPatch
             int guaranteed = VendingEnhancementCore.GetGuaranteedSaleCount(effectiveAttr);
             RenderHandler.ColorPalette color = perfBonus >= 0 ? RenderHandler.ColorPalette.LightGreen : RenderHandler.ColorPalette.LightOrange;
             builder.AddLine(ModHelper.GetLocalized(VendingEnhancementMod.ModId, "tooltip_effective_attractiveness", effectiveAttr, guaranteed), ignoreEmpty: true, color);
+        }
+
+        int luxuryThreshold = VendingEnhancementMod.LuxuryGuaranteedPerformanceThreshold;
+        if (luxuryThreshold > 0 && perfBonus > 0)
+        {
+            if (perfBonus >= luxuryThreshold)
+            {
+                builder.AddLine(
+                    ModHelper.GetLocalized(VendingEnhancementMod.ModId, "tooltip_luxury_guaranteed_active", luxuryThreshold),
+                    ignoreEmpty: true,
+                    RenderHandler.ColorPalette.LightGreen);
+            }
+            else
+            {
+                builder.AddLine(
+                    ModHelper.GetLocalized(VendingEnhancementMod.ModId, "tooltip_luxury_guaranteed_progress", luxuryThreshold, perfBonus),
+                    ignoreEmpty: true,
+                    RenderHandler.ColorPalette.LightTurquoise);
+            }
         }
 
         int priceBonus = VendingEnhancementCore.GetTotalPriceBonusPercent(parentItem);

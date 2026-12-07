@@ -3,12 +3,13 @@
   <ID>cirno9.fast_quit</ID>
   <Name>退出游戏加速 / Faster Exit</Name>
   <Author>SaintCirno9</Author>
-  <ModVersion>1.0.0</ModVersion>
-  <Description>退出游戏时，原版加载器会逐个模组撤销 Harmony 补丁，每撤销一个补丁就重建一次被修改的方法；装了大量模组时退出要卡几十秒。不少模组还会在 OnDisable 里自行撤销补丁，同样很慢。进程马上就要结束，撤销补丁没有意义。本模组在退出时照常调用每个模组的 OnDisable，只跳过所有撤销补丁的操作。
+  <ModVersion>1.1.0</ModVersion>
+  <Description>退出游戏时，原版加载器会逐个模组撤销 Harmony 补丁，装了大量模组时退出要卡几十秒；不少模组还会在 OnDisable 里自行撤销补丁，同样耗时数秒。本模组跳过原版加载器的补丁撤销，并默认在设置中开启“跳过模组 OnDisable（极速退出）”以实现秒退。注意：若个别模组依赖退出时的 OnDisable 保存配置，开启极速退出会跳过该次保存；如遇问题可在模组设置中关闭此项。
 
-On quit the vanilla loader unpatches every mod one patch at a time, rebuilding the patched method after each removal; with many mods installed this stalls the exit for tens of seconds. Many mods also unpatch themselves in OnDisable, which is just as slow. The process is about to end, so unpatching is pointless. This mod still calls every mod's OnDisable on quit and only skips all unpatching.</Description>
+On quit the vanilla loader unpatches every mod one patch at a time, stalling exit for tens of seconds with many mods; several mods also unpatch themselves in OnDisable, adding several more seconds. This mod skips the vanilla loader's unpatching and enables "Skip mod OnDisable (instant exit)" by default for near-instant exit. Trade-off: if a mod relies on OnDisable to save settings on exit, that save will be skipped; turn this option off in mod settings if you encounter issues.</Description>
   <GameVersions>
     <Version>0.46D</Version>
+    <Version>1.0.1.2</Version>
   </GameVersions>
   <Prerequisites />
   <Assemblies>

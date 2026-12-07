@@ -1,0 +1,3 @@
+# en.csv English
+fast_quit_skip_on_disable_label,Skip mod OnDisable (instant exit)
+fast_quit_skip_on_disable_tooltip,"Skips calling other mods' OnDisable when quitting so mods that unpatch themselves also do not stall exit. Trade-off: if a mod saves settings or flushes data inside OnDisable, that save will be skipped. Turn this off if you notice a mod losing settings or misbehaving on exit."

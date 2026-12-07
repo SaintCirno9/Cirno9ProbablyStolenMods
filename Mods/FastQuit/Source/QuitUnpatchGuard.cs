@@ -1,106 +1,103 @@
+using System;
+using System.Collections.Generic;
 using System.Diagnostics;
-using System.Reflection;
-using HarmonyLib;
-using UnityEngine;
 
 namespace FastQuit;
 
 /// <summary>
-/// 退出时加载器对每个模组先调用 OnDisable 再 <c>UnpatchAll("mod.&lt;ID&gt;")</c>，不少模组还在 OnDisable 里用自己的 owner 撤销补丁。
-/// Harmony 2.4 的 UnpatchAll 要遍历全部已补丁方法，且每撤销一个补丁就重建一次目标方法；补丁多时累计几十秒。
-/// 退出流程确认开始后的极短窗口内跳过所有撤销；进程随即结束，补丁无需撤销。
+/// 退出时原版加载器会对每个模组先调用 OnDisable 再调用 <c>HarmonyInstance.UnpatchAll</c>，补丁多时累计耗时数十秒。
+/// 本类在 <see cref="UnityEngine.Application.wantsToQuit"/> 阶段将已启用模组的 <see cref="LoadedMod.HarmonyInstance"/> 置空，
+/// 使随后运行的加载器退出循环跳过所有 <c>UnpatchAll</c>；按设置决定是否同时跳过各模组的 OnDisable。
 /// Author: SaintCirno9
 /// </summary>
 internal static class QuitUnpatchGuard
 {
-    /// <summary>
-    /// wantsToQuit 与加载器的 OnApplicationQuit 之间只隔极少帧，且 OnApplicationQuit 内逐个停用模组是同步执行、帧号不变。
-    /// 窗口外（如退出被其他处理器取消后，在模组界面停用模组）照常撤销补丁。
-    /// </summary>
-    private const int QuitFrameWindow = 5;
-
-    private const string LoaderOwnerPrefix = "mod.";
-
-    /// <summary>加载器自身的补丁 owner，扫描器禁止模组撤销，这里也不干预。</summary>
-    private const string GuardOwnerPrefix = "dse.";
-
-    /// <summary>超过该耗时的 OnDisable 写入日志。</summary>
     private const long SlowDisableMs = 100;
 
-    private static int s_quitFrame = -1;
+    private static readonly List<LoadedMod> s_loadedMods = new List<LoadedMod>();
 
-    /// <summary>加载器先调用模组 OnDisable 再立即 UnpatchAll，相邻两次加载器调用的间隔即该模组 OnDisable 的耗时。</summary>
-    private static readonly Stopwatch s_watch = new Stopwatch();
+    private static readonly HashSet<LoadedMod> s_seen = new HashSet<LoadedMod>();
 
-    private static long s_lastMs;
+    private static bool s_quitting;
 
-    private static int s_loaderCalls;
+    internal static void OnModAssetsLoaded(LoadedMod mod)
+    {
+        if (mod != null && s_seen.Add(mod))
+        {
+            s_loadedMods.Add(mod);
+        }
+    }
 
-    private static int s_otherCalls;
+    internal static void Clear()
+    {
+        s_loadedMods.Clear();
+        s_seen.Clear();
+    }
 
     internal static bool OnWantsToQuit()
     {
-        s_quitFrame = Time.frameCount;
-        s_watch.Restart();
-        s_lastMs = 0;
-        s_loaderCalls = 0;
-        s_otherCalls = 0;
-        return true;
-    }
-
-    /// <summary>返回 true 表示放行原方法。</summary>
-    internal static bool Allow(string ownerId)
-    {
-        if (s_quitFrame < 0 || Time.frameCount - s_quitFrame > QuitFrameWindow
-            || ownerId == null || ownerId.StartsWith(GuardOwnerPrefix, System.StringComparison.Ordinal))
+        if (s_quitting)
         {
             return true;
         }
-        if (!ownerId.StartsWith(LoaderOwnerPrefix, System.StringComparison.Ordinal))
-        {
-            s_otherCalls++;
-            return false;
-        }
-        long now = s_watch.ElapsedMilliseconds;
-        long elapsed = now - s_lastMs;
-        s_lastMs = now;
-        s_loaderCalls++;
-        if (s_loaderCalls == 1)
-        {
-            // 第一个模组的计时起点是退出请求，包含到 OnApplicationQuit 之间的其他退出处理。
-            FastQuitMod.Log.Log($"正在退出游戏：跳过 Harmony 补丁撤销，OnDisable 照常执行。首个模组 {ownerId} 距退出请求 {elapsed} ms。");
-        }
-        else if (elapsed >= SlowDisableMs)
-        {
-            FastQuitMod.Log.Log($"OnDisable 较慢：{ownerId} 耗时 {elapsed} ms（第 {s_loaderCalls} 个，退出后累计 {now} ms，已跳过模组自行撤销 {s_otherCalls} 次）。");
-        }
-        return false;
-    }
-}
+        s_quitting = true;
 
-[HarmonyPatch(typeof(Harmony), nameof(Harmony.UnpatchAll))]
-internal static class UnpatchAllPatch
-{
-    private static bool Prefix(string harmonyID)
-    {
-        return QuitUnpatchGuard.Allow(harmonyID);
-    }
-}
+        LoadedMod[] snapshot = s_loadedMods.ToArray();
+        Clear();
 
-[HarmonyPatch(typeof(Harmony), nameof(Harmony.Unpatch), typeof(MethodBase), typeof(HarmonyPatchType), typeof(string))]
-internal static class UnpatchByTypePatch
-{
-    private static bool Prefix(string harmonyID)
-    {
-        return QuitUnpatchGuard.Allow(harmonyID);
-    }
-}
+        bool skipOnDisable = FastQuitMod.SkipModOnDisable?.Value ?? true;
+        Stopwatch totalWatch = Stopwatch.StartNew();
+        int skippedCount = 0;
 
-[HarmonyPatch(typeof(Harmony), nameof(Harmony.Unpatch), typeof(MethodBase), typeof(MethodInfo))]
-internal static class UnpatchByMethodPatch
-{
-    private static bool Prefix(Harmony __instance)
-    {
-        return QuitUnpatchGuard.Allow(__instance.Id);
+        for (int i = 0; i < snapshot.Length; i++)
+        {
+            LoadedMod mod = snapshot[i];
+            if (mod == null || mod.HarmonyInstance == null)
+            {
+                continue;
+            }
+
+            if (skipOnDisable)
+            {
+                mod.HarmonyInstance = null;
+                skippedCount++;
+                continue;
+            }
+
+            long startMs = totalWatch.ElapsedMilliseconds;
+            string modId = mod.Manifest?.ID ?? "<unknown>";
+            string modName = mod.Manifest?.Name ?? modId;
+
+            try
+            {
+                mod.Instance?.OnDisable();
+            }
+            catch (Exception ex)
+            {
+                FastQuitMod.Log?.Warning($"退出时执行 {modName} ({modId}) 的 OnDisable 出错：{ex.Message}");
+            }
+            finally
+            {
+                mod.HarmonyInstance = null;
+                skippedCount++;
+            }
+
+            long elapsed = totalWatch.ElapsedMilliseconds - startMs;
+            if (elapsed >= SlowDisableMs)
+            {
+                FastQuitMod.Log?.Log($"OnDisable 较慢：{modId} 耗时 {elapsed} ms（累计 {totalWatch.ElapsedMilliseconds} ms）。");
+            }
+        }
+
+        if (skipOnDisable)
+        {
+            FastQuitMod.Log?.Log($"正在退出游戏（极速模式）：已跳过 {skippedCount} 个模组的 OnDisable 与原版加载器的 Harmony 补丁撤销，耗时 {totalWatch.ElapsedMilliseconds} ms。");
+        }
+        else
+        {
+            FastQuitMod.Log?.Log($"正在退出游戏（安全模式）：已执行 {skippedCount} 个模组的 OnDisable 并跳过原版加载器的 Harmony 补丁撤销，总耗时 {totalWatch.ElapsedMilliseconds} ms。");
+        }
+
+        return true;
     }
 }

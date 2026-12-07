@@ -9,7 +9,7 @@
 On quit the vanilla loader unpatches every mod one patch at a time, stalling exit for tens of seconds with many mods; several mods also unpatch themselves in OnDisable, adding several more seconds. This mod skips the vanilla loader's unpatching and enables "Skip mod OnDisable (instant exit)" by default for near-instant exit. Trade-off: if a mod relies on OnDisable to save settings on exit, that save will be skipped; turn this option off in mod settings if you encounter issues.</Description>
   <GameVersions>
     <Version>0.46D</Version>
-    <Version>1.0.1.2</Version>
+    <Version>1.0.*</Version>
   </GameVersions>
   <Prerequisites />
   <Assemblies>

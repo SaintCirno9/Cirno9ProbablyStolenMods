@@ -2,7 +2,7 @@
 
 - ID：`cirno9.counter_overflow_shelf`
 - 工坊标题：`柜台扩容货架（货物摆不下不消失）` / `Counter Expansion Shelf (No Lost Goods)`
-- 版本：1.2.0
+- 版本：1.3.0
 - 作者：SaintCirno9
 
 ## 功能

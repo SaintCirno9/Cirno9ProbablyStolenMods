@@ -1,42 +1,67 @@
-[h1][b]IMPORTANT: This is a UI-ONLY remake mod. It does NOT modify any game data, add new perks/effects, or change reputation caps![/b][/h1]
-[b](-200 to 200 is the vanilla game's reputation range. Whether factions have extra perks above 100, their reputation caps, and all gameplay effects are controlled solely by the base game or other expansion mods — this mod only changes how the screen is laid out.)[/b]
-[b]Note: The preview screenshots were taken with [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3828971731]Faction Reputation Expansion[/url] and [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3829730904]Brewing Expansion[/url] enabled.[/b]
+[h1]A new layout for reputation, with the same perks and caps[/h1]
+Each faction gets a row with its name, standing, exact reputation and perks. Scroll vertically to see more factions.
+
+[b]Are there rewards above 100 reputation?[/b]
+The scale runs from -200 to 200, as in the base game. The game and your installed expansions determine each faction's cap, rewards and unlock requirements.
+
+The screenshots show [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3828971731]Faction Reputation Expansion[/url] and [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3829730904]Brewing Expansion[/url] enabled. This interface mod alone does not add those factions or perks.
+
 [hr][/hr]
-
-[h2]Reputation Interface Remake[/h2]
-Replaces the faction reputation screen with a row layout, fixing the overlap, misplaced columns and broken paging caused by several mods editing the screen at once.
-
+[h2]How to read and use perk icons[/h2]
 [list]
-[*]One row per faction: name, standing, exact value and a -200 to 200 bar.
-[*]Every perk icon sits on the bar at its threshold; icons that share or crowd a threshold stack automatically.
-[*]Icons in their original colors are active, orange-tinted icons have reached the threshold but are not active, and faded icons are not reached yet.
-[*]Hover over a perk for its details in the bottom panel. Click a perk without a switch badge to pin its details.
-[*]Scrolls when there are many factions; settings are built directly into the game's Options menu so you can switch views anytime.
+[*][b]Hover over an icon[/b] to see details at the bottom of the panel.
+[*][b]Number badge[/b] — Nearby perks share an icon. Hover to cycle through them or click to expand the list.
+[*][b]Switch badge[/b] — Click to toggle the perk. Its unlock requirements still apply.
+[*][b]Plain icon[/b] — Click to pin the details. Click again to unpin.
+[/list]
+[b]Icon colors[/b] — Full color means active. Orange means you reached the threshold but the perk is inactive. Faded means you have yet to reach the threshold.
+
+[h2]Restore the original screen or preview locked factions[/h2]
+Open [b]Options → Reputation Interface Remake[/b] from the main menu or the in-game Esc menu.
+
+[b]Use new reputation board[/b] (on by default)
+Turn this off and click Apply to restore the original vertical layout.
+
+[b]Debug: Show all reputation bars (incl. locked)[/b] (off by default)
+Preview the Cartel and, with their respective mods installed, the Newborn Alliance, Lighthouse and Appraisal Board. [b]Previewing a row does not unlock it or change your save.[/b]
+[list]
+[*][b]Locked (preview)　—[/b]　The faction is locked. The dash does not mean zero reputation.
+[*][b]Neutral (preview)　0.00[/b]　The faction is unlocked and your reputation is zero. Other standings also show their actual values.
+[*][b]No preview label[/b]　This row appears during normal play.
 [/list]
 
-[b]Options[/b]
-Available in Main Menu or Esc Pause Menu -> Options -> [i]Reputation Interface Remake[/i]:
+[hr][/hr]
+[h2]Where is the Appraisal Board?[/h2]
+The Appraisal Board comes from [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3837976033]Henchman (关系网拓展)[/url].
 [list]
-[*][b]Use new reputation board[/b] (default: On): Turn off to restore the original vertical screen. Takes effect after clicking Apply.
-[*][b]Debug: Show all reputation bars (incl. locked)[/b] (off by default) lets you preview the Cartel, Newborn Alliance, Disaster Day Lighthouse and Appraisal Board. Locked rows show [i]Locked (preview)[/i] and a dash. Unlocked previews keep their actual standing and value, including 0.00. The Lighthouse follows its own panel's availability. Previewing a row does not unlock it or change your save.
+[*][b]After the appraisal introduction[/b], scroll down the Factions tab. The Board now appears in the same list, so there is no second page.
+[*][b]To see your certificate[/b], hover over the Board name or your appraiser rank. Click to pin the details.
+[*][b]Before unlocking the Board[/b], use debug preview to inspect all five rewards. Their switches are unavailable in preview.
+[/list]
+The People tab and extra perks remain available. When [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3828971731]Faction Reputation Expansion[/url] is also enabled, the Faction Journal moves to the right of the toolbar to keep the tabs clear. With either mod alone, the controls stay in their original positions.
+
+[h2]When does Lighthouse reputation appear?[/h2]
+[url=https://steamcommunity.com/sharedfiles/filedetails/?id=3829946713]Disaster Day[/url] keeps its separate reputation panel, which shows only the Lighthouse and its perks.
+
+Once the story requirements are met, the panel becomes available [b]the day after you receive the Rage Sickness Identification Guide[/b]. Debug preview follows the same rule. You do not need to call the hotline or earn reputation first.
+
+[h2]Other supported mods[/h2]
+[list]
+[*][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3828971731]Faction Reputation Expansion[/url] — The scrolling list includes the Newborn Alliance and expanded perk icons and names.
+[*][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3829730904]Brewing Expansion[/url] and [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3832840208]Tobacco Expansion[/url] — Both share one Outer Ring row.
+[*][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3832819040]Deep Space Clinic 2077[/url] — Displays medical reputation.
+[*][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3838944803]Upper Levels[/url] — Keeps the full bar visible without clipping or overlapping the original panel.
+[*][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3840982832]Scrapyard Expansion[/url] — Preserves custom Scavenger titles and perk tooltips.
+[*][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3840077289]Abyssal Halo Station: Memoria Abyssi[/url] — Shows extra perks on existing rows. Expand groups to inspect perks at the same threshold.
 [/list]
 
-[b]Mod compatibility[/b]
-[list]
-[*][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3828971731]Faction Reputation Expansion[/url]: Newborn Alliance, extended perk icons and names. The list scrolls instead of using page buttons, and the Faction Journal shortcut is only moved to the right of the toolbar when Henchman is also active so the buttons do not overlap.
-[*][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3837976033]Henchman (关系网拓展)[/url] keeps its Factions and People tabs and extra perks. After the appraisal introduction, the [b]Appraisal Board[/b] appears alongside other factions in the scrolling list. Hover over its name or rank to see your certificate, or click to pin it. Click badged perks to toggle them. Unlock requirements stay the same. Before unlock, debug mode lets you preview all five rewards without toggling them.
-[*][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3829730904]Brewing Expansion[/url] and [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3832840208]Tobacco Expansion[/url]: Outer Ring (both share the same faction).
-[*][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3832819040]Deep Space Clinic 2077[/url]: medical reputation.
-[*][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3829946713]Disaster Day[/url]: exclusive Lighthouse reputation panel (clears stale normal faction rows on the same frame) and Lighthouse perk active states.
-[*][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3838944803]Upper Levels[/url]: escapes its clipped horizontal scroll viewport so the full row board renders properly and hides the vanilla layer.
-[*][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3840982832]Scrapyard Expansion[/url]: Scavenger reputation row, custom standing titles, and perk hover details.
-[*][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3840077289]Abyssal Halo Station: Memoria Abyssi[/url]: extra perk icons appended directly to vanilla faction rows, grouped automatically when sharing a threshold.
-[/list]
-Factions that other mods add the standard way show up automatically. Rows inserted directly into the original screen are shown too, with perk thresholds estimated from icon positions. The original screen objects remain available for other mods to update.
+[hr][/hr]
+[h3]For mod authors[/h3]
+Standard factions and rows inserted into the original list appear automatically. Your mod can still update the original controls. When thresholds are unavailable, the board estimates them from icon positions.
 
-[b]For mod authors[/b] Separate panels need explicit integration. Starting with 1.1.0, use [i]ReputationBoardApi.RegisterRow[/i] to supply a ReputationElement outside the original list. Call [i]UnregisterRow[/i] when your mod is disabled.
+Standalone panels need explicit integration. Since 1.1.0, you can use [i]ReputationBoardApi.RegisterRow[/i] to register a ReputationElement outside the list. Call [i]UnregisterRow[/i] when disabling your mod.
 
-[b]Source Code[/b]: [url=https://github.com/SaintCirno9/Cirno9ProbablyStolenMods]GitHub (MIT License)[/url]
+[url=https://github.com/SaintCirno9/Cirno9ProbablyStolenMods]Source on GitHub (MIT License)[/url]
 
 [hr][/hr]
 [h3]My other mods[/h3]

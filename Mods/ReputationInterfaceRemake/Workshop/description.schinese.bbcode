@@ -1,3 +1,8 @@
+[h1][b]重要声明：本模组仅重制界面显示，不修改任何游戏数据，也不会新增特性/奖励效果或改动声望上下限！[/b][/h1]
+[b]（-200 到 200 为游戏原版声望范围；声望达到 100 以上是否有额外效果、各势力上限及奖励内容均由游戏本体或其他拓展模组决定，本模组只负责重新排版显示。）[/b]
+[b]注：预览截图为同时启用 [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3828971731]势力声望扩展[/url] 和 [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3829730904]酿酒拓展[/url] 时的展示效果。[/b]
+[hr][/hr]
+
 [h2]势力声望面板重制[/h2]
 用横向行式界面替代原版势力档案，解决多个模组同时修改该界面后的重叠、错位与分页错乱。
 
@@ -13,13 +18,13 @@
 可在主菜单或局内 Esc 暂停菜单打开「选项 -> [i]势力声望面板重制[/i]」：
 [list]
 [*][b]使用新版势力档案[/b]（默认开启）：关闭后可恢复原版纵向界面，点击「应用」后生效。
-[*][b]调试：显示全部声望条（含未解锁）[/b]（默认关闭）：开启后可在新版正常声望面板中一并预览未解锁或未触发的势力声望条（如卡特尔、新生同盟、灾变日灯塔）；仅用于界面预览与测试，不修改存档。
+[*][b]调试：显示全部声望条（含未解锁）[/b]（默认关闭）可预览卡特尔、新生同盟、灾变日灯塔和鉴定委员会。未解锁时显示「未解锁（预览）」和「—」。已解锁的预览行保留实际档位和数值，例如「中立（预览）」和 0.00。灯塔以独立声望入口是否开放为准。开启预览不会解锁势力或修改存档。
 [/list]
 
 [b]模组兼容[/b]
 [list]
-[*][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3828971731]势力声望扩展[/url]：新生同盟、扩展特性图标与名称；势力列表改为滚动，不再分页。仅当同时启用「帮派与投资」时，将「势力档案」入口重排至工具栏右侧以避免重叠，单开时保持原位置。
-[*][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3837976033]声望拓展：帮派与投资[/url]：支持额外奖励图标和「势力／人物」页签。点击带拨片角标的奖励可直接切换开关，不改变奖励的解锁要求。
+[*][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3828971731]势力声望扩展[/url]：新生同盟、扩展特性图标与名称；势力列表改为滚动，不再分页。仅当同时启用「关系网拓展」时，将「势力档案」入口重排至工具栏右侧以避免重叠，单开时保持原位置。
+[*][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3837976033]关系网拓展[/url]（原「声望拓展：帮派、收藏与投资」）保留「势力／人物」页签和额外奖励。完成鉴定引导后，[b]鉴定委员会[/b]与其他势力共用滚动列表，无需翻到第二页。悬停名称或等级可查看证书，点击可固定详情。点击带拨片角标的奖励可切换开关，解锁条件不变。未解锁时可开启调试预览查看五档奖励，预览中无法切换开关。
 [*][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3829730904]酿酒拓展[/url] 与 [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3832840208]香烟拓展[/url]：外环区（两者共用同一势力）。
 [*][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3832819040]深空诊所2077[/url]：医疗声望。
 [*][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3829946713]災變日 Disaster Day[/url]：独占灯塔声望面板（打开时过滤同帧残留的常规势力行）及灯塔特性点亮状态。
@@ -27,7 +32,9 @@
 [*][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3840982832]垃圾场拓展[/url]：拾荒客声望行、自定义称号与特性悬停详情。
 [*][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3840077289]深空环站：深空往事[/url]：收录直接追加在原版势力行上的额外特性图标，同阈值自动聚合显示。
 [/list]
-其他模组以游戏标准方式新增的势力会自动显示；直接插入原版势力档案的行也会显示，特性阈值按图标位置推算。自绘独立面板的模组不在支持范围内。原版界面对象仍保留，其他模组照常写入，本模组只负责重新呈现。
+其他模组以游戏标准方式新增的势力会自动显示；直接插入原版势力档案的行也会显示，特性阈值按图标位置推算。原版界面对象仍保留，其他模组可以照常写入。
+
+[b]给模组作者[/b] 独立面板需要单独适配。自 1.1.0 起，可通过 [i]ReputationBoardApi.RegisterRow[/i] 注册原版列表外的 ReputationElement，并在停用时调用 [i]UnregisterRow[/i] 注销。
 
 [b]开源仓库[/b]：[url=https://github.com/SaintCirno9/Cirno9ProbablyStolenMods]GitHub（MIT 许可证）[/url]
 

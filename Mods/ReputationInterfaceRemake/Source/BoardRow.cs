@@ -95,6 +95,7 @@ internal sealed class BoardRow
     }
 
     private TextMeshProUGUI title;
+    private MarkerHover titleDetailHover;
     private TextMeshProUGUI status;
     private TextMeshProUGUI number;
     private Image swatch;
@@ -134,6 +135,13 @@ internal sealed class BoardRow
             TextAlignmentOptions.MidlineLeft, BoardStyle.Ink);
         row.status = Ui.Text(root, "Status", style, style.Status, geometry.NameX, textTop + style.Title * 1.25f, geometry.NameWidth, style.Status * 1.25f,
             TextAlignmentOptions.MidlineLeft, BoardStyle.Muted);
+        if (entry.TitleDetail != null)
+        {
+            Image titleDetail = Ui.Box(root, "TitleDetail", geometry.NameX, textTop, geometry.NameWidth, textBlock, Color.clear);
+            titleDetail.raycastTarget = true;
+            row.titleDetailHover = titleDetail.gameObject.AddComponent<MarkerHover>();
+            row.titleDetailHover.Enlarge = false;
+        }
         row.number = Ui.Text(root, "Number", style, style.Number, geometry.NumberX, (height - style.Number * 1.3f) * 0.5f, geometry.NumberWidth, style.Number * 1.3f,
             TextAlignmentOptions.MidlineRight, BoardStyle.Ink);
 
@@ -256,6 +264,7 @@ internal sealed class BoardRow
         Entry = entry;
         this.controller = controller;
         title.text = entry.Title;
+        titleDetailHover?.Bind(entry.TitleDetail, controller);
         title.color = entry.TitleColor;
         swatch.color = entry.TitleColor;
         status.text = entry.Status;

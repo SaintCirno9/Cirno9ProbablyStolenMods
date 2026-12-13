@@ -27,6 +27,7 @@ internal sealed class BoardEntry
     public string Status;
     public string Number;
     public float Value;
+    public BoardMarker TitleDetail;
     public List<BoardMarker> Markers = new List<BoardMarker>();
 }
 
@@ -41,6 +42,8 @@ internal sealed class BoardMarker
     public MarkerState State;
     public Color? SourceTint;
     public Button SourceSwitch;
+    public string DetailKey;
+    public Action<ReputationUIManager, BoardMarker> ShowDetail;
 
     public bool IsSwitchedOff(ReputationUIManager manager)
     {
@@ -64,31 +67,6 @@ internal static class BoardData
 
     private static readonly AccessTools.FieldRef<PerkElement, StoreReputationPerk> PerkRef =
         AccessTools.FieldRefAccess<PerkElement, StoreReputationPerk>("perk");
-
-    private const string AugmentedFactionId = "FACTION_AUGMENTED";
-    private const string AugmentedModId = "faction_reputation_expansion";
-    private const string LighthouseFactionId = "DISASTERDAY_LIGHTHOUSE";
-    private const string DisasterDayModId = "disaster_day";
-    private const string LighthouseRepKey = "lighthouse_rep";
-    private const string HenchmanStarPrefix = "HENCH_STAR_";
-    private const string HenchmanSwitchPrefix = "HENCH_SWITCH_";
-    private const string HenchmanRiskPrefix = "HENCH_RISK_";
-
-    private static readonly int[] AugmentedThresholds =
-    {
-        -100, -80, -60, -40, -20, 20, 40, 60, 80, 100, 120, 140, 160, 180, 200
-    };
-
-    private static readonly (int Threshold, string Key)[] LighthousePerks =
-    {
-        (-40, "NO_REPORTS"),
-        (-20, "NO_THANKS"),
-        (20, "BUYERS"),
-        (40, "RICH_BUYERS"),
-        (60, "SELLERS"),
-        (80, "EXTRA_THANKS"),
-        (100, "CONTROLLED_GOODS")
-    };
 
     private static readonly Dictionary<int, KeyValuePair<ReputationElement, StoreReputation>> Bound =
         new Dictionary<int, KeyValuePair<ReputationElement, StoreReputation>>();
@@ -161,13 +139,12 @@ internal static class BoardData
         return element != null ? element.GetComponentInChildren<PerkElement>(true) : null;
     }
 
-    public static List<BoardEntry> Collect(ReputationUIManager manager)
+    public static List<BoardEntry> Collect(ReputationUIManager manager, BoardCompatibility compatibility)
     {
         Stale.RemoveWhere(go => go == null);
         var result = new List<BoardEntry>();
         var presentFactions = new HashSet<string>();
         Transform layout = manager.layout.transform;
-        List<StoreReputation> reps = PlayerStore.Instance != null ? PlayerStore.Instance.storeReputations : null;
         for (int i = 0; i < layout.childCount; i++)
         {
             Transform child = layout.GetChild(i);
@@ -180,30 +157,40 @@ internal static class BoardData
             {
                 continue;
             }
-            var entry = new BoardEntry { Element = element };
-            bool inPlayerStore = false;
-            if (Bound.TryGetValue(element.GetInstanceID(), out var bound) && bound.Value != null)
+            try
             {
-                entry.Rep = bound.Value;
-                inPlayerStore = reps != null && reps.Contains(bound.Value);
-                if (!string.IsNullOrEmpty(bound.Value.factionId))
-                {
-                    presentFactions.Add(bound.Value.factionId);
-                }
+                AppendElement(result, presentFactions, manager, element);
             }
-            Fill(entry, manager, inPlayerStore);
-            result.Add(entry);
+            catch (Exception ex)
+            {
+                BoardCompatibility.Error("读取声望行 " + child.name, ex);
+            }
         }
-        // 在正常声望面板开启调试模式时，追加当前存档尚未解锁的势力预览行；灯塔独立面板保持独占测试。
-        if (ReputationInterfaceRemakeMod.DebugShowAllReputations
-            && !presentFactions.Contains(LighthouseFactionId))
+        if (!DisasterDayCompatibility.IsExclusive(presentFactions))
         {
-            AppendDebugEntries(result, presentFactions, manager);
+            compatibility.AppendRows(result, presentFactions, manager);
         }
         return result;
     }
 
-    private static void Fill(BoardEntry entry, ReputationUIManager manager, bool inPlayerStore)
+    internal static void AppendElement(List<BoardEntry> result, HashSet<string> presentFactions,
+        ReputationUIManager manager, ReputationElement element)
+    {
+        var entry = new BoardEntry { Element = element };
+        if (Bound.TryGetValue(element.GetInstanceID(), out var bound) && bound.Key == element)
+        {
+            entry.Rep = bound.Value;
+        }
+        Fill(entry, manager, entry.Rep != null && PlayerStore.Instance?.storeReputations?.Contains(entry.Rep) == true);
+        result.Add(entry);
+        if (!string.IsNullOrEmpty(entry.Rep?.factionId))
+        {
+            presentFactions.Add(entry.Rep.factionId);
+        }
+    }
+
+    internal static void Fill(BoardEntry entry, ReputationUIManager manager, bool inPlayerStore,
+        Action<BoardEntry> customMarkers = null, int? previewValue = null)
     {
         ReputationElement element = entry.Element;
         if (element != null)
@@ -220,7 +207,7 @@ internal static class BoardData
         }
         if (entry.Rep != null)
         {
-            double exact = entry.Rep.GetReputationExact();
+            double exact = previewValue ?? entry.Rep.GetReputationExact();
             entry.Value = (float)exact;
             // 不在 PlayerStore 中的独立声望行（如垃圾场拓展）可能在 Init 后改写状态称号，优先保留控件文本。
             string elementStatus = !inPlayerStore && element != null && element.reputationStatus != null
@@ -228,7 +215,7 @@ internal static class BoardData
                 : null;
             entry.Status = !string.IsNullOrEmpty(elementStatus)
                 ? elementStatus
-                : StoreReputation.GetReputationStatus(entry.Rep.GetReputation());
+                : StoreReputation.GetReputationStatus(previewValue ?? entry.Rep.GetReputation());
             entry.Number = exact.ToString("+0.00;-0.00;0.00");
             AddPerkMarkers(entry, manager, exact, inPlayerStore);
         }
@@ -247,7 +234,14 @@ internal static class BoardData
                 entry.Value = BarValue(element);
                 entry.Number = number;
             }
-            AddForeignMarkers(entry, manager);
+            if (customMarkers != null)
+            {
+                customMarkers(entry);
+            }
+            else
+            {
+                AddForeignMarkers(entry, manager);
+            }
         }
         // 稳定排序，保证同阈值标记的先后顺序在刷新间一致。
         entry.Markers = entry.Markers.OrderBy(m => m.Threshold).ToList();
@@ -296,7 +290,17 @@ internal static class BoardData
                 });
             }
         }
-        AddHenchmanMarkers(entry, sources, exact);
+        if (sources.Count != 0)
+        {
+            try
+            {
+                HenchmanCompatibility.AddMarkers(entry, sources, exact);
+            }
+            catch (Exception ex)
+            {
+                BoardCompatibility.Error("关系网拓展奖励", ex);
+            }
+        }
         AddExtraPerkMarkers(entry, sources, manager, exact);
     }
 
@@ -308,7 +312,6 @@ internal static class BoardData
             StoreReputationPerk perk = pair.Key;
             PerkElement source = pair.Value;
             if (source == null || !source.gameObject.activeSelf
-                || source.name.StartsWith(HenchmanStarPrefix, StringComparison.Ordinal)
                 || entry.Markers.Any(marker => ReferenceEquals(marker.Perk, perk)
                     || (!string.IsNullOrEmpty(perk.perkId) && marker.Perk?.perkId == perk.perkId)))
             {
@@ -329,41 +332,9 @@ internal static class BoardData
         }
     }
 
-    private static bool Reached(StoreReputationPerk perk, double exact)
+    internal static bool Reached(StoreReputationPerk perk, double exact)
     {
         return perk.isAlwaysActive || (perk.perkThreshold < 0 ? exact <= perk.perkThreshold : exact >= perk.perkThreshold);
-    }
-
-    // 帮派与投资的特性只挂在原版行上，不进入 StoreReputation.perks，也不由 IsPerkUnlocked 判定。
-    private static void AddHenchmanMarkers(BoardEntry entry, Dictionary<StoreReputationPerk, PerkElement> sources, double exact)
-    {
-        foreach (var pair in sources)
-        {
-            StoreReputationPerk perk = pair.Key;
-            PerkElement source = pair.Value;
-            if (!source.gameObject.activeSelf || source.image == null || string.IsNullOrEmpty(perk.perkId)
-                || !source.name.StartsWith(HenchmanStarPrefix, StringComparison.Ordinal)
-                || source.name != HenchmanStarPrefix + perk.perkId
-                || entry.Markers.Any(marker => marker.Perk?.perkId == perk.perkId))
-            {
-                continue;
-            }
-            Transform switchObject = source.transform.parent.Find(HenchmanSwitchPrefix + perk.perkId);
-            Button sourceSwitch = switchObject != null && switchObject.gameObject.activeSelf ? switchObject.GetComponent<Button>() : null;
-            // 风险协作不是普通声望档位，保留原图标表达的可用、锁定和关闭颜色。
-            bool risk = perk.perkId.StartsWith(HenchmanRiskPrefix, StringComparison.Ordinal);
-            bool reached = Reached(perk, exact);
-            entry.Markers.Add(new BoardMarker
-            {
-                Perk = perk,
-                Source = source.gameObject,
-                Threshold = perk.perkThreshold,
-                Sprite = source.image.sprite,
-                State = risk || perk.isUnlocked || perk.isAlwaysActive ? MarkerState.Active : reached ? MarkerState.Gated : MarkerState.Inactive,
-                SourceTint = source.image.color,
-                SourceSwitch = sourceSwitch
-            });
-        }
     }
 
     private static void AddForeignMarkers(BoardEntry entry, ReputationUIManager manager)
@@ -403,7 +374,7 @@ internal static class BoardData
         }
     }
 
-    private static void AppendDebugEntries(List<BoardEntry> result, HashSet<string> presentFactions, ReputationUIManager manager)
+    internal static void AppendCartelPreview(List<BoardEntry> result, HashSet<string> presentFactions, ReputationUIManager manager)
     {
         if (!presentFactions.Contains(StoreReputation.FACTION_CARTEL))
         {
@@ -413,36 +384,45 @@ internal static class BoardData
                 "44464c",
                 () => StoreReputation.CreatePerks(StoreReputation.FACTION_CARTEL)));
         }
-        if (ModHelper.IsModRunning(AugmentedModId) && !presentFactions.Contains(AugmentedFactionId))
-        {
-            AddDebugEntry(result, presentFactions, manager, GetDebugRep(
-                AugmentedFactionId,
-                ResolveAugmentedDisplayName(),
-                "3E8E86",
-                CreateAugmentedPerks));
-        }
-        if (ModHelper.IsModRunning(DisasterDayModId) && !presentFactions.Contains(LighthouseFactionId))
-        {
-            // 灾变日将灯塔声望独立保存在 ModData 中（未写入 PlayerStore.storeReputations），调试预览时需实时同步真实数值与特性解锁状态。
-            AddDebugEntry(result, presentFactions, manager, GetDebugRep(
-                LighthouseFactionId,
-                ResolveModLocalized(DisasterDayModId, "guide_seal", "LIGHTHOUSE"),
-                "1E3A5F",
-                CreateLighthousePerks,
-                ModHelper.GetModDataInt(DisasterDayModId, LighthouseRepKey, 0)));
-        }
     }
 
-    private static void AddDebugEntry(List<BoardEntry> result, HashSet<string> presentFactions, ReputationUIManager manager, StoreReputation rep)
+    internal static string LockedPreview => PreviewStatus(
+        ModHelper.GetLocalized(ReputationInterfaceRemakeMod.ModId, "preview_locked"));
+
+    private static string PreviewStatus(string status) =>
+        ModHelper.GetLocalized(ReputationInterfaceRemakeMod.ModId, "preview_status", status);
+
+    internal static void AddDebugEntry(List<BoardEntry> result, HashSet<string> presentFactions,
+        ReputationUIManager manager, StoreReputation rep, int? externalValue = null)
     {
         var entry = new BoardEntry { Rep = rep };
-        Fill(entry, manager, inPlayerStore: false);
+        bool inStore = PlayerStore.Instance?.storeReputations?.Contains(rep) == true;
+        bool unlocked = inStore || externalValue.HasValue;
+        if (!inStore)
+        {
+            SyncPreviewPerks(rep, externalValue ?? 0);
+        }
+        Fill(entry, manager, inStore, previewValue: externalValue);
+        entry.Status = unlocked ? PreviewStatus(entry.Status) : LockedPreview;
+        if (!unlocked)
+        {
+            entry.Number = "—";
+            foreach (BoardMarker marker in entry.Markers)
+            {
+                marker.State = MarkerState.Inactive;
+            }
+        }
         result.Add(entry);
         presentFactions.Add(rep.factionId);
     }
 
-    private static StoreReputation GetDebugRep(string factionId, string display, string color2, Func<List<StoreReputationPerk>> createPerks, int value = 0)
+    internal static StoreReputation GetDebugRep(string factionId, string display, string color2, Func<List<StoreReputationPerk>> createPerks)
     {
+        StoreReputation existing = PlayerStore.Instance?.storeReputations?.Find(item => item?.factionId == factionId);
+        if (existing != null)
+        {
+            return existing;
+        }
         if (!DebugReps.TryGetValue(factionId, out StoreReputation rep))
         {
             rep = new StoreReputation
@@ -454,20 +434,11 @@ internal static class BoardData
             DebugReps[factionId] = rep;
         }
         rep.factionDisplay = display;
-        SyncDebugRep(rep, value);
         return rep;
     }
 
-    /// <summary>同步调试预览行的实时数值与特性解锁标记，避免缓存旧状态或在独立面板中误显为 0。</summary>
-    private static void SyncDebugRep(StoreReputation rep, int value)
+    private static void SyncPreviewPerks(StoreReputation rep, int value)
     {
-        int clamped = Mathf.Clamp(value, -200, 200);
-        if (Math.Abs(rep.GetReputationExact() - clamped) > 0.0001
-            && PlayerStore.Instance != null
-            && PlayerStore.Instance.storeReputations != null)
-        {
-            rep.SetReputation(clamped);
-        }
         if (rep.perks == null)
         {
             return;
@@ -476,66 +447,15 @@ internal static class BoardData
         {
             if (perk != null)
             {
-                perk.isUnlocked = perk.perkThreshold < 0 ? clamped <= perk.perkThreshold : clamped >= perk.perkThreshold;
+                perk.isUnlocked = perk.perkThreshold < 0 ? value <= perk.perkThreshold : value >= perk.perkThreshold;
             }
         }
-    }
-
-    private static List<StoreReputationPerk> CreateAugmentedPerks()
-    {
-        var perks = new List<StoreReputationPerk>(AugmentedThresholds.Length);
-        foreach (int threshold in AugmentedThresholds)
-        {
-            perks.Add(new StoreReputationPerk
-            {
-                perkId = "FRE_AUG_" + (threshold < 0 ? "N" : "P") + Math.Abs(threshold).ToString("D3", CultureInfo.InvariantCulture),
-                perkThreshold = threshold,
-                perkType = threshold >= 0 ? 1 : -1,
-                iconName = "Referal"
-            });
-        }
-        return perks;
-    }
-
-    private static List<StoreReputationPerk> CreateLighthousePerks()
-    {
-        var perks = new List<StoreReputationPerk>(LighthousePerks.Length);
-        foreach (var item in LighthousePerks)
-        {
-            perks.Add(new StoreReputationPerk
-            {
-                perkId = "DISASTERDAY_LH_" + item.Key,
-                perkThreshold = item.Threshold,
-                perkType = item.Threshold >= 0 ? 1 : -1,
-                iconName = "Referal"
-            });
-        }
-        return perks;
     }
 
     private static string ResolveCartelDisplayName()
     {
         string name = LocHelper.GetLocalizedClientName("faction_name_cartel");
         return string.IsNullOrEmpty(name) || name == "faction_name_cartel" ? "Cartel" : name;
-    }
-
-    private static string ResolveAugmentedDisplayName()
-    {
-        if (PlayerStore.Instance != null && PlayerStore.Instance.storeReputations != null)
-        {
-            string name = StoreReputation.GetFactionNameByID(AugmentedFactionId);
-            if (!string.IsNullOrEmpty(name) && name != "NONE")
-            {
-                return name;
-            }
-        }
-        return "Newborn Alliance";
-    }
-
-    private static string ResolveModLocalized(string modId, string key, string fallback)
-    {
-        string text = ModHelper.GetLocalized(modId, key);
-        return string.IsNullOrEmpty(text) || text == key ? fallback : text;
     }
 
     private static Image FindIcon(GameObject marker, ReputationUIManager manager)

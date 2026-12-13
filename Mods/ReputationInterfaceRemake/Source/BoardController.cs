@@ -20,30 +20,11 @@ internal sealed class BoardController : MonoBehaviour
     private const float HeaderHeight = 18f;
     private const float ScrollbarWidth = 8f;
 
-    // 势力声望扩展在 uiPanel 上创建的分页按钮；新版视图可滚动，不再需要分页。
-    private static readonly string[] ForeignPagerNames = { "FRE_AUG_PAGE_NEXT", "FRE_AUG_PAGE_PREV" };
-    private const string HenchmanPeoplePageName = "HENCH_PARTNER_UI";
-
-    // 上层区（3838944803）在 OpenUI 时会用该滚动视口包裹原版 layout 并拉宽其 sizeDelta。
-    private const string UpperLevelsViewportName = "UL_RepViewport";
-
-    private struct LayoutSnapshot
-    {
-        public RectTransform Target;
-        public Transform Parent;
-        public Vector2 AnchorMin;
-        public Vector2 AnchorMax;
-        public Vector2 Pivot;
-        public Vector2 AnchoredPosition;
-        public Vector2 SizeDelta;
-        public Vector3 LocalScale;
-        public Quaternion LocalRotation;
-    }
+    private readonly BoardCompatibility compatibility = new BoardCompatibility();
 
     private static readonly List<BoardController> All = new List<BoardController>();
 
     private static bool _layoutLogged;
-    private static LayoutSnapshot _snapshot;
 
     private ReputationUIManager manager;
     private RectTransform view;
@@ -73,39 +54,8 @@ internal sealed class BoardController : MonoBehaviour
     private PointerEventData carouselEventData;
     private BoardToolbar toolbar;
     private bool toolbarDirty = true;
-    private readonly List<GameObject> hiddenPager = new List<GameObject>();
     private readonly List<BoardRow> rows = new List<BoardRow>();
     private readonly HashSet<string> reported = new HashSet<string>();
-
-    internal static void CaptureOriginalLayout(ReputationUIManager m)
-    {
-        if (m == null || m.layout == null)
-        {
-            return;
-        }
-        var layoutRect = m.layout.transform as RectTransform;
-        if (layoutRect == null || IsWrappedViewport(layoutRect.parent))
-        {
-            return;
-        }
-        _snapshot = new LayoutSnapshot
-        {
-            Target = layoutRect,
-            Parent = layoutRect.parent,
-            AnchorMin = layoutRect.anchorMin,
-            AnchorMax = layoutRect.anchorMax,
-            Pivot = layoutRect.pivot,
-            AnchoredPosition = layoutRect.anchoredPosition,
-            SizeDelta = layoutRect.sizeDelta,
-            LocalScale = layoutRect.localScale,
-            LocalRotation = layoutRect.localRotation
-        };
-    }
-
-    private static bool IsWrappedViewport(Transform parent)
-    {
-        return parent != null && parent.name == UpperLevelsViewportName;
-    }
 
     internal static void OnOpened(ReputationUIManager m)
     {
@@ -122,6 +72,7 @@ internal sealed class BoardController : MonoBehaviour
         controller.StopGroupCarousel(clearText: false);
         controller.CloseMarkerGroup();
         controller.manager = m;
+        controller.compatibility.Reset();
         controller.dirty = true;
         controller.toolbarDirty = true;
     }
@@ -189,13 +140,12 @@ internal sealed class BoardController : MonoBehaviour
                 Restore();
                 return;
             }
-            if (!active || ResolveHideTarget() != hiddenTarget)
+            if (!active || UpperLevelsCompatibility.ResolveHideTarget(manager) != hiddenTarget)
             {
                 Activate();
             }
-            HideForeignPager();
-            // 人物页只停用原版 layout；新版列表在 layout 之外，需要自己同步显隐。
-            bool showFactions = !IsHenchmanPeoplePageOpen();
+            compatibility.Update(manager, dirty);
+            bool showFactions = !compatibility.PeopleOpen;
             UpdateToolbar(peopleOpen: !showFactions);
             if (!showFactions)
             {
@@ -227,31 +177,28 @@ internal sealed class BoardController : MonoBehaviour
         }
     }
 
-    private GameObject ResolveHideTarget()
-    {
-        Transform layoutTransform = manager.layout.transform;
-        return IsWrappedViewport(layoutTransform.parent) ? layoutTransform.parent.gameObject : manager.layout;
-    }
-
-    private bool IsHenchmanPeoplePageOpen()
-    {
-        if (manager.layout.activeSelf)
-        {
-            return false;
-        }
-        Transform people = manager.uiPanel.transform.Find(HenchmanPeoplePageName);
-        return people != null && people.gameObject.activeSelf;
-    }
-
     private void UpdateToolbar(bool peopleOpen)
     {
-        if (toolbarDirty || toolbar?.SourcesLost == true)
+        float clearance = 0f;
+        try
         {
-            toolbar ??= new BoardToolbar(manager.uiPanel.transform, BoardStyle.From(manager, null));
-            toolbar.Bind();
-            toolbarDirty = false;
+            if (toolbarDirty || toolbar?.SourcesLost == true)
+            {
+                toolbar ??= new BoardToolbar(manager.uiPanel.transform, BoardStyle.From(manager, null));
+                toolbar.Bind();
+                toolbarDirty = false;
+            }
+            if (toolbar != null)
+            {
+                clearance = toolbar.Update(peopleOpen, view);
+            }
         }
-        float clearance = toolbar.Update(peopleOpen, view);
+        catch (Exception ex)
+        {
+            BoardCompatibility.Error("声望工具栏", ex);
+            toolbarDirty = false;
+            toolbar?.Restore();
+        }
         if (!Mathf.Approximately(header.anchoredPosition.y, -clearance))
         {
             header.anchoredPosition = new Vector2(0f, -clearance);
@@ -452,7 +399,7 @@ internal sealed class BoardController : MonoBehaviour
     {
         return manager != null && active && ReputationInterfaceRemakeMod.UseNewBoard
             && view != null && view.gameObject.activeInHierarchy
-            && !IsHenchmanPeoplePageOpen();
+            && !compatibility.PeopleOpen;
     }
 
     private bool MatchesPinnedMarker(BoardMarker marker)
@@ -462,6 +409,10 @@ internal sealed class BoardController : MonoBehaviour
             return false;
         }
         // 定时刷新会重建数据快照，以原标记为准；调试预览行没有原标记时用特性对象。
+        if (marker.DetailKey != null)
+        {
+            return pinnedMarker.DetailKey == marker.DetailKey;
+        }
         return !ReferenceEquals(pinnedMarker.Source, null)
             ? pinnedMarker.Source != null && pinnedMarker.Source == marker.Source
             : pinnedMarker.Perk != null && ReferenceEquals(pinnedMarker.Perk, marker.Perk);
@@ -471,6 +422,14 @@ internal sealed class BoardController : MonoBehaviour
     {
         try
         {
+            if (marker.ShowDetail != null)
+            {
+                if (enter)
+                {
+                    marker.ShowDetail(manager, marker);
+                }
+                return;
+            }
             if (!MarkerHover.Forward(marker.Source, eventData, enter) && enter && marker.Perk != null)
             {
                 manager.UpdateToolTipContent(marker.Perk);
@@ -520,7 +479,24 @@ internal sealed class BoardController : MonoBehaviour
 
     private void Activate()
     {
-        GameObject target = ResolveHideTarget();
+        GameObject target = UpperLevelsCompatibility.ResolveHideTarget(manager);
+        if (view == null)
+        {
+            try
+            {
+                BuildView();
+            }
+            catch
+            {
+                if (view != null)
+                {
+                    view.gameObject.SetActive(false);
+                    Destroy(view.gameObject);
+                    view = null;
+                }
+                throw;
+            }
+        }
         if (hiddenTarget != null && hiddenTarget != target)
         {
             RestoreHideGroup();
@@ -543,10 +519,6 @@ internal sealed class BoardController : MonoBehaviour
         layoutGroup.alpha = 0f;
         layoutGroup.blocksRaycasts = false;
         layoutGroup.interactable = false;
-        if (view == null)
-        {
-            BuildView();
-        }
         active = true;
         signature = null;
         dirty = true;
@@ -576,86 +548,16 @@ internal sealed class BoardController : MonoBehaviour
         toolbar?.Restore();
         toolbarDirty = true;
         RestoreHideGroup();
-        foreach (GameObject pager in hiddenPager)
-        {
-            if (pager != null)
-            {
-                pager.SetActive(true);
-            }
-        }
-        hiddenPager.Clear();
+        compatibility.Restore(manager);
         if (view != null)
         {
             view.gameObject.SetActive(false);
         }
     }
 
-    private void HideForeignPager()
-    {
-        Transform[] parents = { manager.uiPanel != null ? manager.uiPanel.transform : null, manager.layout.transform.parent };
-        foreach (string name in ForeignPagerNames)
-        {
-            foreach (Transform parent in parents)
-            {
-                Transform pager = parent != null ? parent.Find(name) : null;
-                if (pager != null && pager.gameObject.activeSelf)
-                {
-                    pager.gameObject.SetActive(false);
-                    if (!hiddenPager.Contains(pager.gameObject))
-                    {
-                        hiddenPager.Add(pager.gameObject);
-                    }
-                }
-            }
-        }
-    }
-
     private void BuildView()
     {
-        var layoutRect = (RectTransform)manager.layout.transform;
-        bool wrapped = IsWrappedViewport(layoutRect.parent);
-        Transform targetParent = layoutRect.parent;
-        int siblingIndex = layoutRect.GetSiblingIndex() + 1;
-        RectTransform sourceRect = layoutRect;
-        bool useSnapshot = false;
-
-        if (wrapped)
-        {
-            Transform outer = layoutRect.parent;
-            targetParent = _snapshot.Target == layoutRect && _snapshot.Parent != null ? _snapshot.Parent : outer.parent;
-            siblingIndex = outer.GetSiblingIndex() + 1;
-            if (_snapshot.Target == layoutRect)
-            {
-                useSnapshot = true;
-            }
-            else if (outer is RectTransform outerRect)
-            {
-                sourceRect = outerRect;
-            }
-        }
-
-        view = Ui.Rect("ReputationInterfaceRemake_View", targetParent);
-        if (useSnapshot)
-        {
-            view.anchorMin = _snapshot.AnchorMin;
-            view.anchorMax = _snapshot.AnchorMax;
-            view.pivot = _snapshot.Pivot;
-            view.anchoredPosition = _snapshot.AnchoredPosition;
-            view.sizeDelta = _snapshot.SizeDelta;
-            view.localScale = _snapshot.LocalScale;
-            view.localRotation = _snapshot.LocalRotation;
-        }
-        else
-        {
-            view.anchorMin = sourceRect.anchorMin;
-            view.anchorMax = sourceRect.anchorMax;
-            view.pivot = sourceRect.pivot;
-            view.anchoredPosition = sourceRect.anchoredPosition;
-            view.sizeDelta = sourceRect.sizeDelta;
-            view.localScale = sourceRect.localScale;
-            view.localRotation = sourceRect.localRotation;
-        }
-        view.SetSiblingIndex(siblingIndex);
+        view = UpperLevelsCompatibility.CreateView(manager);
         view.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
 
         header = Ui.Rect("Header", view);
@@ -724,15 +626,14 @@ internal sealed class BoardController : MonoBehaviour
             {
                 components.Append(component != null ? component.GetType().Name : "null").Append(' ');
             }
-            string wrapNote = wrapped ? " 包裹容器=" + layoutRect.parent.name : "";
-            ReputationInterfaceRemakeMod.Log.Log("原版 layout：父级=" + targetParent.name + wrapNote + " 尺寸=" + view.rect.size
+            ReputationInterfaceRemakeMod.Log.Log("原版 layout：父级=" + view.parent.name + " 尺寸=" + view.rect.size
                 + " 锚点=" + view.anchorMin + "-" + view.anchorMax + " 组件=" + components);
         }
     }
 
     private void Refresh()
     {
-        List<BoardEntry> entries = BoardData.Collect(manager);
+        List<BoardEntry> entries = BoardData.Collect(manager, compatibility);
         float width = viewport.rect.width;
         if (width <= 1f)
         {
@@ -750,7 +651,9 @@ internal sealed class BoardController : MonoBehaviour
             rows[i].Apply(entries[i], manager, this);
             if (pinnedMarker != null && refreshedPin == null)
             {
-                refreshedPin = entries[i].Markers.Find(MatchesPinnedMarker);
+                BoardMarker titleDetail = entries[i].TitleDetail;
+                refreshedPin = titleDetail != null && MatchesPinnedMarker(titleDetail)
+                    ? titleDetail : entries[i].Markers.Find(MatchesPinnedMarker);
             }
         }
         pinnedMarker = refreshedPin;

@@ -12,8 +12,8 @@ internal static class OpenUIPatch
     {
         try
         {
-            BoardController.CaptureOriginalLayout(__instance);
             BoardData.MarkStale(__instance.layout != null ? __instance.layout.transform : null);
+            UpperLevelsCompatibility.CaptureOriginalLayout(__instance);
         }
         catch (Exception ex)
         {
@@ -28,7 +28,7 @@ internal static class OpenUIPatch
         try
         {
             // 灾变日在灯塔面板只在 OpenUI 之后延迟销毁原版行，同帧内还会被分页器重新激活，需标记其余兄弟为旧行。
-            BoardData.MarkSiblingsStale(__instance.layout != null ? __instance.layout.transform : null, "Reputation_Lighthouse");
+            BoardCompatibility.Try("灾变日独占页面", () => DisasterDayCompatibility.OnOpened(__instance.layout != null ? __instance.layout.transform : null));
             BoardController.OnOpened(__instance);
         }
         catch (Exception ex)

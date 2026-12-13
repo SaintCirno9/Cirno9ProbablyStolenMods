@@ -1,3 +1,8 @@
+[h1][b]IMPORTANT: This is a UI-ONLY remake mod. It does NOT modify any game data, add new perks/effects, or change reputation caps![/b][/h1]
+[b](-200 to 200 is the vanilla game's reputation range. Whether factions have extra perks above 100, their reputation caps, and all gameplay effects are controlled solely by the base game or other expansion mods — this mod only changes how the screen is laid out.)[/b]
+[b]Note: The preview screenshots were taken with [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3828971731]Faction Reputation Expansion[/url] and [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3829730904]Brewing Expansion[/url] enabled.[/b]
+[hr][/hr]
+
 [h2]Reputation Interface Remake[/h2]
 Replaces the faction reputation screen with a row layout, fixing the overlap, misplaced columns and broken paging caused by several mods editing the screen at once.
 
@@ -13,13 +18,13 @@ Replaces the faction reputation screen with a row layout, fixing the overlap, mi
 Available in Main Menu or Esc Pause Menu -> Options -> [i]Reputation Interface Remake[/i]:
 [list]
 [*][b]Use new reputation board[/b] (default: On): Turn off to restore the original vertical screen. Takes effect after clicking Apply.
-[*][b]Debug: Show all reputation bars (incl. locked)[/b] (default: Off): Preview locked or untriggered faction reputation bars (e.g. Cartel, Newborn Alliance, Disaster Day Lighthouse) in the normal new board. Visual test only; does not modify saves.
+[*][b]Debug: Show all reputation bars (incl. locked)[/b] (off by default) lets you preview the Cartel, Newborn Alliance, Disaster Day Lighthouse and Appraisal Board. Locked rows show [i]Locked (preview)[/i] and a dash. Unlocked previews keep their actual standing and value, including 0.00. The Lighthouse follows its own panel's availability. Previewing a row does not unlock it or change your save.
 [/list]
 
 [b]Mod compatibility[/b]
 [list]
-[*][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3828971731]Faction Reputation Expansion[/url]: Newborn Alliance, extended perk icons and names. The list scrolls instead of using page buttons, and the Faction Journal shortcut is only moved to the right of the toolbar when Gangs and Investments is also active so the buttons do not overlap.
-[*][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3837976033]Reputation Expansion: Gangs and Investments[/url]: Extra perk icons and the Factions and People tabs. Click a perk with a switch badge to toggle it without changing its unlock requirements.
+[*][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3828971731]Faction Reputation Expansion[/url]: Newborn Alliance, extended perk icons and names. The list scrolls instead of using page buttons, and the Faction Journal shortcut is only moved to the right of the toolbar when Henchman is also active so the buttons do not overlap.
+[*][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3837976033]Henchman (关系网拓展)[/url] keeps its Factions and People tabs and extra perks. After the appraisal introduction, the [b]Appraisal Board[/b] appears alongside other factions in the scrolling list. Hover over its name or rank to see your certificate, or click to pin it. Click badged perks to toggle them. Unlock requirements stay the same. Before unlock, debug mode lets you preview all five rewards without toggling them.
 [*][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3829730904]Brewing Expansion[/url] and [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3832840208]Tobacco Expansion[/url]: Outer Ring (both share the same faction).
 [*][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3832819040]Deep Space Clinic 2077[/url]: medical reputation.
 [*][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3829946713]Disaster Day[/url]: exclusive Lighthouse reputation panel (clears stale normal faction rows on the same frame) and Lighthouse perk active states.
@@ -27,7 +32,9 @@ Available in Main Menu or Esc Pause Menu -> Options -> [i]Reputation Interface R
 [*][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3840982832]Scrapyard Expansion[/url]: Scavenger reputation row, custom standing titles, and perk hover details.
 [*][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3840077289]Abyssal Halo Station: Memoria Abyssi[/url]: extra perk icons appended directly to vanilla faction rows, grouped automatically when sharing a threshold.
 [/list]
-Factions that other mods add the standard way show up automatically. Rows inserted directly into the original screen are shown too, with perk thresholds estimated from icon positions. Mods that draw their own separate panel are not supported. The original screen objects are kept so other mods keep writing to them; this mod only redraws them.
+Factions that other mods add the standard way show up automatically. Rows inserted directly into the original screen are shown too, with perk thresholds estimated from icon positions. The original screen objects remain available for other mods to update.
+
+[b]For mod authors[/b] Separate panels need explicit integration. Starting with 1.1.0, use [i]ReputationBoardApi.RegisterRow[/i] to supply a ReputationElement outside the original list. Call [i]UnregisterRow[/i] when your mod is disabled.
 
 [b]Source Code[/b]: [url=https://github.com/SaintCirno9/Cirno9ProbablyStolenMods]GitHub (MIT License)[/url]
 

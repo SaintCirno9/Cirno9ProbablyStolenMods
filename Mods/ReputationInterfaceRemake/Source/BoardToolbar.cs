@@ -47,37 +47,16 @@ internal sealed class BoardToolbar
     {
         Restore();
         Transform panel = root.parent;
-        GameObject candidateTabs = null;
-        Button[] tabButtons = null;
-        // 重新打开时旧页签可能还在等待销毁，取本次 OpenUI 最后创建的直接子对象。
-        for (int i = panel.childCount - 1; i >= 0; i--)
+        Transform tabs = HenchmanCompatibility.FindTabs(panel);
+        Transform shortcut = FactionExpansionCompatibility.FindJournal(panel);
+        Button[] tabButtons = tabs != null ? tabs.GetComponentsInChildren<Button>() : null;
+        Button journalButton = shortcut != null ? shortcut.GetComponent<Button>() : null;
+        if (tabs != null && shortcut != null && (tabButtons.Length != 2 || journalButton == null))
         {
-            Transform child = panel.GetChild(i);
-            if (child.name == "HENCH_PARTNER_TABS" && child.gameObject.activeSelf)
-            {
-                Button[] buttons = child.GetComponentsInChildren<Button>();
-                if (buttons.Length == 2)
-                {
-                    candidateTabs = child.gameObject;
-                    tabButtons = buttons;
-                }
-                break;
-            }
-        }
-        GameObject candidateJournal = null;
-        Button journalButton = null;
-        for (int i = panel.childCount - 1; i >= 0; i--)
-        {
-            Transform child = panel.GetChild(i);
-            if (child.name == "FRE_ReputationJournalShortcut" && child.gameObject.activeSelf)
-            {
-                candidateJournal = child.gameObject;
-                journalButton = child.GetComponent<Button>();
-                break;
-            }
+            BoardCompatibility.Warn("势力页签或档案入口结构改变，保留原工具栏。");
         }
         // 仅当两个模组的顶部控件同时启用时才重排位置，避免单开时改变原按钮位置。
-        if (candidateTabs == null || candidateJournal == null
+        if (tabs == null || shortcut == null || tabButtons.Length != 2 || journalButton == null
             || !factions.Bind(tabButtons[0]) || !people.Bind(tabButtons[1]) || !journal.Bind(journalButton))
         {
             factions.Bind(null);
@@ -85,19 +64,14 @@ internal sealed class BoardToolbar
             journal.Bind(null);
             return;
         }
-        originalTabs = candidateTabs;
+        originalTabs = tabs.gameObject;
         originalTabs.SetActive(false);
-        originalJournal = candidateJournal;
+        originalJournal = shortcut.gameObject;
         originalJournal.SetActive(false);
-        // 人物页同样会在重开窗口时替换，避免对待销毁的旧对象预留空间。
-        for (int i = panel.childCount - 1; i >= 0; i--)
+        peoplePage = HenchmanCompatibility.FindPeople(panel);
+        if (peoplePage != null)
         {
-            if (panel.GetChild(i) is RectTransform child && child.name == "HENCH_PARTNER_UI")
-            {
-                peoplePage = child;
-                originalPeopleTop = child.offsetMax.y;
-                break;
-            }
+            originalPeopleTop = peoplePage.offsetMax.y;
         }
         factions.SetVisible(true);
         people.SetVisible(true);

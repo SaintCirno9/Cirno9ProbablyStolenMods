@@ -39,6 +39,8 @@ public sealed class ReputationInterfaceRemakeMod : IMod
     {
         ModHelper.RemoveGameOptions(ModId);
         BoardController.DestroyAll();
+        ReputationBoardApi.Clear();
+        BoardCompatibility.ClearDiagnostics();
     }
 
     private static void LoadSettings()

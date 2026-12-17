@@ -50,13 +50,12 @@ Preview the Cartel and, with their respective mods installed, the Newborn Allian
 
 [hr][/hr]
 [h3]For mod authors[/h3]
-Standard factions and rows inserted into the original list appear automatically. Your mod can still update the original controls. When thresholds are unavailable, the board estimates them from icon positions.
+Standard factions and rows added to the original list appear automatically. Use the public API to integrate a standalone panel or add custom tabs.
 
-Standalone panels need explicit integration. Since 1.1.0, you can use [i]ReputationBoardApi.RegisterRow[/i] to register a ReputationElement outside the list. Call [i]UnregisterRow[/i] when disabling your mod.
-
-Since 1.2.0, use [i]RegisterTab[/i] for a custom button or [i]RegisterPage[/i] for a page with automatic navigation and scaling. Tabs and rows support source labels and tooltips. Call [i]RequestRefresh[/i] when data changes.
-
-[url=https://github.com/SaintCirno9/Cirno9ProbablyStolenMods/blob/public/Mods/ReputationInterfaceRemake/API.md]API and build guide (Chinese)[/url] · [url=https://github.com/SaintCirno9/Cirno9ProbablyStolenMods/tree/public/Mods/ReputationInterfaceRemake/Example]Example page source (GitHub)[/url]
+[list]
+[*][url=https://github.com/SaintCirno9/Cirno9ProbablyStolenMods/blob/public/Mods/ReputationInterfaceRemake/API.md]Integration and build guide (Chinese)[/url] covers adding rows, registering tabs and pages, refreshing data, and unregistering entries.
+[*][url=https://github.com/SaintCirno9/Cirno9ProbablyStolenMods/tree/public/Mods/ReputationInterfaceRemake/Example]Buildable example mod[/url] adds a tab with a sample reputation row, source labels and tooltips. Set [i]Count[/i] to 20 to try the More menu.
+[/list]
 
 [url=https://github.com/SaintCirno9/Cirno9ProbablyStolenMods]Source on GitHub (MIT License)[/url]
 

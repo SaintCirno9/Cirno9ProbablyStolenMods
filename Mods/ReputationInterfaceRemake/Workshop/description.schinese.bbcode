@@ -50,13 +50,12 @@
 
 [hr][/hr]
 [h3]给模组作者[/h3]
-标准势力和直接插入原版列表的声望行会自动显示。原版控件仍可写入。缺少明确阈值时，面板会根据图标位置估算。
+标准势力和直接插入原版列表的声望行会自动显示。如果你的模组使用独立面板，或想添加自定义页签，可以通过公开接口接入。
 
-独立面板需要单独适配。自 1.1.0 起，可用 [i]ReputationBoardApi.RegisterRow[/i] 注册列表外的 ReputationElement，停用时调用 [i]UnregisterRow[/i] 注销。
-
-自 1.2.0 起，可用 [i]RegisterTab[/i] 添加入口，或用 [i]RegisterPage[/i] 交给面板管理切页和刻度。页签和声望行可提供来源与悬停说明。数据变化后可调用 [i]RequestRefresh[/i]。
-
-[url=https://github.com/SaintCirno9/Cirno9ProbablyStolenMods/blob/public/Mods/ReputationInterfaceRemake/API.md]接入指南与编译方法[/url]　·　[url=https://github.com/SaintCirno9/Cirno9ProbablyStolenMods/tree/public/Mods/ReputationInterfaceRemake/Example]独立页签示例源码（GitHub）[/url]
+[list]
+[*][url=https://github.com/SaintCirno9/Cirno9ProbablyStolenMods/blob/public/Mods/ReputationInterfaceRemake/API.md]接入指南与编译方法[/url]　了解如何添加声望行、注册页签和独立页面，以及如何刷新数据和注销入口。
+[*][url=https://github.com/SaintCirno9/Cirno9ProbablyStolenMods/tree/public/Mods/ReputationInterfaceRemake/Example]可编译的示例模组源码[/url]　演示如何添加一个带模拟声望行的独立页签，设置来源和悬停提示。把 [i]Count[/i] 改为 20 即可测试「更多」菜单。
+[/list]
 
 [url=https://github.com/SaintCirno9/Cirno9ProbablyStolenMods]查看 GitHub 源码（MIT 许可证）[/url]
 

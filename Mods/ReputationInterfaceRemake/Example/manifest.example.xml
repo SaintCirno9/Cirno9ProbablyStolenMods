@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Manifest>
+  <ID>cirno9.reputation_page_example</ID>
+  <Name>声望页签示例 / Reputation Page Example</Name>
+  <Author>SaintCirno9</Author>
+  <ModVersion>0.1.0</ModVersion>
+  <Description>声望面板重制 1.2.0 的独立页面示例。Sample page for Reputation Interface Remake 1.2.0.</Description>
+  <GameVersions><Version>1.0.1.5</Version></GameVersions>
+  <Prerequisites><Mod>cirno9.reputation_interface_remake</Mod></Prerequisites>
+  <Assemblies><Assembly>ReputationPageExample.dll</Assembly></Assemblies>
+  <Capabilities />
+</Manifest>

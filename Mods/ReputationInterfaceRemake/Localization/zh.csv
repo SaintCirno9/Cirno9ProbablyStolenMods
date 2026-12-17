@@ -13,3 +13,30 @@ group_expand_hint,点击带数字的奖励展开
 group_carousel_hint,自动轮播中 · 点击图标展开
 group_reward,奖励
 group_state_gated,前置未完成
+tip_source,来源：{0}
+tip_factions,查看各势力的声望、档位和奖励。
+tip_people,查看人物熟悉度、分工和合作奖励。
+tip_journal,打开势力档案，查看各势力的详细记录。
+tip_fingers,查看五指各派的声望和交易加成。
+tip_first,查看第一至第六协会的声望和交易加成。
+tip_second,查看第七至第十二协会的声望和交易加成。
+tip_page,查看本页的声望和奖励。
+tip_row,横条显示当前声望。悬停图标查看奖励条件。
+tip_certificate,下方显示鉴定证书。点击名称或等级固定详情。
+tip_preview,仅供预览。悬停图标查看奖励，不会解锁势力。
+source_vanilla,原版游戏
+source_henchman,关系网拓展
+source_expansion,势力声望扩展
+source_city,都市当铺：后巷的客人
+source_disaster,災變日 Disaster Day
+source_fence,深空当铺：可能是销赃职业扩展
+source_deepblue,深蓝贸易
+source_food,深空当铺：可能是吃的
+source_outer,酿酒拓展、香烟拓展
+source_brewing,酿酒拓展
+source_tobacco,香烟拓展
+source_scrap,垃圾场拓展
+source_clinic,深空诊所2077
+tab_home,势力
+tab_more,更多
+tip_more,展开其余页签。滚动查看更多。

@@ -7,6 +7,10 @@
 截图同时启用了 [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3828971731]势力声望扩展[/url] 和 [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3829730904]酿酒拓展[/url]。单独安装本模组不会获得截图中的额外势力和奖励。
 
 [hr][/hr]
+[h2]页签太多，或想知道势力来自哪个模组？[/h2]
+[b]更多[/b]　页签放不下时，点击「更多」并滚动查找。选中后，该页签会移到顶部，方便再次切换。
+[b]来源提示[/b]　悬停页签可查看用途，悬停势力名称或档位可查看声望行说明。能识别来源时，提示中也会显示模组名。
+
 [h2]怎么看奖励、怎么操作？[/h2]
 [list]
 [*][b]悬停图标[/b]　在面板底部查看奖励详情。
@@ -33,6 +37,7 @@
 [hr][/hr]
 [h2]模组兼容[/h2]
 [list]
+[*][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3845235094]都市当铺：后巷的客人[/url]　五指和协会页签使用 -100 到 100 刻度。切回势力页时保留其他模组追加的声望行。
 [*][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3837976033]关系网拓展[/url]　保留人物页和额外奖励开关。鉴定委员会并入滚动列表，悬停名称或等级可查看证书，点击可固定详情。
 [*][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3829946713]災變日 Disaster Day[/url]　保留独立的灯塔声望面板，显示各项奖励的生效状态。
 [*][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3828971731]势力声望扩展[/url]　显示新生同盟、扩展特性图标和名称，改用滚动列表。
@@ -48,6 +53,10 @@
 标准势力和直接插入原版列表的声望行会自动显示。原版控件仍可写入。缺少明确阈值时，面板会根据图标位置估算。
 
 独立面板需要单独适配。自 1.1.0 起，可用 [i]ReputationBoardApi.RegisterRow[/i] 注册列表外的 ReputationElement，停用时调用 [i]UnregisterRow[/i] 注销。
+
+自 1.2.0 起，可用 [i]RegisterTab[/i] 添加入口，或用 [i]RegisterPage[/i] 交给面板管理切页和刻度。页签和声望行可提供来源与悬停说明。数据变化后可调用 [i]RequestRefresh[/i]。
+
+[url=https://github.com/SaintCirno9/Cirno9ProbablyStolenMods/blob/public/Mods/ReputationInterfaceRemake/API.md]接入指南与编译方法[/url]　·　[url=https://github.com/SaintCirno9/Cirno9ProbablyStolenMods/tree/public/Mods/ReputationInterfaceRemake/Example]独立页签示例源码（GitHub）[/url]
 
 [url=https://github.com/SaintCirno9/Cirno9ProbablyStolenMods]查看 GitHub 源码（MIT 许可证）[/url]
 

@@ -2,9 +2,10 @@
   <PropertyGroup>
     <AssemblyName>ReputationInterfaceRemake</AssemblyName>
     <RootNamespace>ReputationInterfaceRemake</RootNamespace>
-    <Version>1.1.0</Version>
+    <Version>1.2.0</Version>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Remove="Example/**/*.cs" />
     <Reference Include="UnityEngine.UI" HintPath="$(GameManagedDir)UnityEngine.UI.dll" Private="false" />
     <Reference Include="UnityEngine.UIModule" HintPath="$(GameManagedDir)UnityEngine.UIModule.dll" Private="false" />
     <Reference Include="UnityEngine.TextRenderingModule" HintPath="$(GameManagedDir)UnityEngine.TextRenderingModule.dll" Private="false" />

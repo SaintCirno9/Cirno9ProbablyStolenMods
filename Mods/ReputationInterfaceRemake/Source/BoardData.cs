@@ -23,6 +23,9 @@ internal sealed class BoardEntry
     public ReputationElement Element;
     public StoreReputation Rep;
     public string Title;
+    public string SourceKey;
+    public string Tooltip;
+    public bool Preview;
     public Color TitleColor;
     public string Status;
     public string Number;
@@ -139,11 +142,11 @@ internal static class BoardData
         return element != null ? element.GetComponentInChildren<PerkElement>(true) : null;
     }
 
-    public static List<BoardEntry> Collect(ReputationUIManager manager, BoardCompatibility compatibility)
+    public static List<BoardEntry> Collect(ReputationUIManager manager, BoardPage page, out HashSet<string> presentFactions)
     {
         Stale.RemoveWhere(go => go == null);
         var result = new List<BoardEntry>();
-        var presentFactions = new HashSet<string>();
+        presentFactions = new HashSet<string>();
         Transform layout = manager.layout.transform;
         for (int i = 0; i < layout.childCount; i++)
         {
@@ -159,28 +162,35 @@ internal static class BoardData
             }
             try
             {
+                if (page.Includes != null && !page.Includes(element)) continue;
                 AppendElement(result, presentFactions, manager, element);
+                page.Normalize(result[result.Count - 1]);
             }
             catch (Exception ex)
             {
                 BoardCompatibility.Error("读取声望行 " + child.name, ex);
             }
         }
-        if (!DisasterDayCompatibility.IsExclusive(presentFactions))
-        {
-            compatibility.AppendRows(result, presentFactions, manager);
-        }
         return result;
+    }
+
+    internal static StoreReputation Binding(ReputationElement element) =>
+        element != null && Bound.TryGetValue(element.GetInstanceID(), out var pair) && pair.Key == element ? pair.Value : null;
+
+    internal static bool HasPerk(ReputationElement element, string prefix)
+    {
+        foreach (Transform child in element.transform)
+        {
+            if (child.TryGetComponent(out PerkElement perk) &&
+                PerkRef(perk)?.perkId?.StartsWith(prefix, StringComparison.Ordinal) == true) return true;
+        }
+        return false;
     }
 
     internal static void AppendElement(List<BoardEntry> result, HashSet<string> presentFactions,
         ReputationUIManager manager, ReputationElement element)
     {
-        var entry = new BoardEntry { Element = element };
-        if (Bound.TryGetValue(element.GetInstanceID(), out var bound) && bound.Key == element)
-        {
-            entry.Rep = bound.Value;
-        }
+        var entry = new BoardEntry { Element = element, Rep = Binding(element) };
         Fill(entry, manager, entry.Rep != null && PlayerStore.Instance?.storeReputations?.Contains(entry.Rep) == true);
         result.Add(entry);
         if (!string.IsNullOrEmpty(entry.Rep?.factionId))
@@ -395,7 +405,7 @@ internal static class BoardData
     internal static void AddDebugEntry(List<BoardEntry> result, HashSet<string> presentFactions,
         ReputationUIManager manager, StoreReputation rep, int? externalValue = null)
     {
-        var entry = new BoardEntry { Rep = rep };
+        var entry = new BoardEntry { Rep = rep, Preview = true };
         bool inStore = PlayerStore.Instance?.storeReputations?.Contains(rep) == true;
         bool unlocked = inStore || externalValue.HasValue;
         if (!inStore)

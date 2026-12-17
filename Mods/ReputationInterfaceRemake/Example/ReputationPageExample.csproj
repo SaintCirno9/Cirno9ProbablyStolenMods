@@ -1,0 +1,22 @@
+<Project>
+  <PropertyGroup><ImportDirectoryBuildProps>false</ImportDirectoryBuildProps></PropertyGroup>
+  <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk" />
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Authors>SaintCirno9</Authors>
+    <Managed>$(GameRootDir)/Probably Stolen_Data/Managed</Managed>
+    <BoardDll Condition="'$(BoardDll)' == ''">$(MSBuildProjectDirectory)/../ReputationInterfaceRemake.dll</BoardDll>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <DebugType>none</DebugType>
+    <GenerateDependencyFile>false</GenerateDependencyFile>
+    <ImportDirectoryBuildTargets>false</ImportDirectoryBuildTargets>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="ReputationPageExample.cs" />
+    <None Update="manifest.example.xml" TargetPath="manifest.xml" CopyToOutputDirectory="PreserveNewest" />
+    <Reference Include="ReputationInterfaceRemake" HintPath="$(BoardDll)" Private="false" />
+    <Reference Include="$(Managed)/Assembly-CSharp.dll;$(Managed)/UnityEngine.CoreModule.dll;$(Managed)/UnityEngine.UI.dll;$(Managed)/UnityEngine.UIModule.dll;$(Managed)/Unity.TextMeshPro.dll" Private="false" />
+  </ItemGroup>
+  <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" />
+</Project>

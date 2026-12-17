@@ -101,7 +101,7 @@ internal sealed class HenchmanCompatibility
     {
         if (appraisal != null)
         {
-            var entry = new BoardEntry { Element = appraisal };
+            var entry = new BoardEntry { Element = appraisal, SourceKey = "henchman" };
             BoardData.Fill(entry, manager, false, AddAppraisalMarkers);
             result.Add(entry);
         }
@@ -191,6 +191,8 @@ internal sealed class HenchmanCompatibility
         var entry = new BoardEntry
         {
             Title = title,
+            SourceKey = "henchman",
+            Preview = true,
             TitleColor = new Color(0.22f, 0.29f, 0.28f),
             Status = BoardData.LockedPreview,
             Number = "—"

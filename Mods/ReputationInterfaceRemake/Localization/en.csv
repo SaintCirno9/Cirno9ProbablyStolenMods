@@ -13,3 +13,30 @@ group_expand_hint,Click numbered perks to expand
 group_carousel_hint,Auto-cycling · Click icon to expand
 group_reward,Reward
 group_state_gated,Gated
+tip_source,Source: {0}
+tip_factions,View faction standings and rewards.
+tip_people,View familiarity, roles and cooperation rewards.
+tip_journal,Open the journal to review faction records.
+tip_fingers,Check standing and trade bonuses for the Fingers.
+tip_first,Check standing and trade bonuses for Associations I–VI.
+tip_second,Check standing and trade bonuses for Associations VII–XII.
+tip_page,View standings and rewards on this page.
+tip_row,The bar shows your standing. Hover over a perk to see its requirements.
+tip_certificate,Your certificate appears below. Click the name or rank to pin it.
+tip_preview,Preview only. Hover over perks to inspect them without unlocking the faction.
+source_vanilla,Base game
+source_henchman,Henchman
+source_expansion,Faction Reputation Expansion
+source_city,City Pawnshop: Guests from the Backstreets
+source_disaster,Disaster Day
+source_fence,Probably Stolen: Fence Career Expansion
+source_deepblue,Deep Blue Business
+source_food,Probably Delicious
+source_outer,Brewing Expansion and Tobacco Expansion
+source_brewing,Brewing Expansion
+source_tobacco,Tobacco Expansion
+source_scrap,Scrapyard Expansion
+source_clinic,Deep Space Clinic 2077
+tab_home,Factions
+tab_more,More
+tip_more,Open the remaining tabs. Scroll to see more.

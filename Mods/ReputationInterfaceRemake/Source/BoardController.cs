@@ -53,9 +53,14 @@ internal sealed class BoardController : MonoBehaviour
     private BoardMarker carouselShownMarker;
     private PointerEventData carouselEventData;
     private BoardToolbar toolbar;
+    private object lastPage;
+    private bool failed;
+    private bool originalVisible;
     private bool toolbarDirty = true;
     private readonly List<BoardRow> rows = new List<BoardRow>();
     private readonly HashSet<string> reported = new HashSet<string>();
+
+    internal void BeforeOpen() => toolbar?.BeforeOpen();
 
     internal static void OnOpened(ReputationUIManager m)
     {
@@ -72,6 +77,7 @@ internal sealed class BoardController : MonoBehaviour
         controller.StopGroupCarousel(clearText: false);
         controller.CloseMarkerGroup();
         controller.manager = m;
+        controller.failed = false;
         controller.compatibility.Reset();
         controller.dirty = true;
         controller.toolbarDirty = true;
@@ -135,7 +141,7 @@ internal sealed class BoardController : MonoBehaviour
         }
         try
         {
-            if (!ReputationInterfaceRemakeMod.UseNewBoard)
+            if (failed || !ReputationInterfaceRemakeMod.UseNewBoard)
             {
                 Restore();
                 return;
@@ -144,7 +150,7 @@ internal sealed class BoardController : MonoBehaviour
             {
                 Activate();
             }
-            compatibility.Update(manager, dirty);
+            compatibility.Update(manager, dirty || Time.unscaledTime >= nextRefresh);
             bool showFactions = !compatibility.PeopleOpen;
             UpdateToolbar(peopleOpen: !showFactions);
             if (!showFactions)
@@ -153,13 +159,15 @@ internal sealed class BoardController : MonoBehaviour
                 StopGroupCarousel(clearText: false);
                 CloseMarkerGroup();
             }
-            if (view.gameObject.activeSelf != showFactions)
+            if (view.gameObject.activeSelf != (showFactions && !originalVisible))
             {
-                view.gameObject.SetActive(showFactions);
+                view.gameObject.SetActive(showFactions && !originalVisible);
                 dirty = true;
             }
             if (!showFactions)
             {
+                dirty = false;
+                if (Time.unscaledTime >= nextRefresh) nextRefresh = Time.unscaledTime + RefreshInterval;
                 return;
             }
             UpdateGroupCarousel();
@@ -173,7 +181,9 @@ internal sealed class BoardController : MonoBehaviour
         }
         catch (Exception ex)
         {
-            Report("刷新新版势力档案失败：" + ex);
+            failed = true;
+            Report("刷新新版势力档案失败，本次打开恢复原界面：" + ex);
+            Restore();
         }
     }
 
@@ -184,13 +194,13 @@ internal sealed class BoardController : MonoBehaviour
         {
             if (toolbarDirty || toolbar?.SourcesLost == true)
             {
-                toolbar ??= new BoardToolbar(manager.uiPanel.transform, BoardStyle.From(manager, null));
+                toolbar ??= new BoardToolbar(manager, BoardStyle.From(manager, null));
                 toolbar.Bind();
                 toolbarDirty = false;
             }
             if (toolbar != null)
             {
-                clearance = toolbar.Update(peopleOpen, view);
+                clearance = toolbar.Update(peopleOpen, view, dirty || Time.unscaledTime >= nextRefresh);
             }
         }
         catch (Exception ex)
@@ -437,7 +447,7 @@ internal sealed class BoardController : MonoBehaviour
             if (enter && marker.Perk != null && manager.perkTitle != null && marker.IsSwitchedOff(manager))
             {
                 string state = ModHelper.GetLocalized(ReputationInterfaceRemakeMod.ModId, "detail_perk_off");
-                manager.perkTitle.text = $"{marker.Perk.GetLocalizedPerkName()} [{state}] {marker.Threshold}/200";
+                manager.perkTitle.text = $"{marker.Perk.GetLocalizedPerkName()} [{state}] {marker.Threshold}/{compatibility.Page.Limit}";
             }
         }
         catch (Exception ex)
@@ -516,6 +526,7 @@ internal sealed class BoardController : MonoBehaviour
             savedInteractable = layoutGroup.interactable;
         }
         // 只做透明化而不停用：其他模组的标记组件需要保持激活才能响应转发的悬停事件。
+        originalVisible = false;
         layoutGroup.alpha = 0f;
         layoutGroup.blocksRaycasts = false;
         layoutGroup.interactable = false;
@@ -633,14 +644,35 @@ internal sealed class BoardController : MonoBehaviour
 
     private void Refresh()
     {
-        List<BoardEntry> entries = BoardData.Collect(manager, compatibility);
+        List<BoardEntry> entries = compatibility.Collect(manager, toolbar);
+        BoardPage page = compatibility.Page;
+        if (entries.Count == 0 && page.Includes != null)
+        {
+            BoardCompatibility.Warn("独占页未识别到声望行，恢复原始列表：" + page.Key);
+            if (!originalVisible)
+            {
+                ClearPinnedMarker();
+                StopGroupCarousel(clearText: false);
+                CloseMarkerGroup();
+                RestoreHideGroup();
+                originalVisible = true;
+                view.gameObject.SetActive(false);
+                signature = null;
+            }
+            return;
+        }
+        if (originalVisible)
+        {
+            Activate();
+            view.gameObject.SetActive(true);
+        }
         float width = viewport.rect.width;
         if (width <= 1f)
         {
             return;
         }
         string next = Signature(entries, width);
-        if (next != signature)
+        if (next != signature || !ReferenceEquals(lastPage, page.Identity))
         {
             Rebuild(entries, width);
             signature = next;
@@ -687,6 +719,14 @@ internal sealed class BoardController : MonoBehaviour
 
     private void Rebuild(List<BoardEntry> entries, float width)
     {
+        BoardPage page = compatibility.Page;
+        if (!ReferenceEquals(page.Identity, lastPage))
+        {
+            lastPage = page.Identity;
+            ClearPinnedMarker();
+            scrollRoot.GetComponent<ScrollRect>().StopMovement();
+            content.anchoredPosition = Vector2.zero;
+        }
         StopGroupCarousel(clearText: false);
         CloseMarkerGroup();
         // 先停用再销毁，避免 VerticalLayoutGroup 在销毁生效前的这一帧仍计入旧行。
@@ -707,7 +747,8 @@ internal sealed class BoardController : MonoBehaviour
         }
         ReputationElement sample = entries.Find(e => e.Element != null)?.Element;
         style = BoardStyle.From(manager, sample);
-        var geometry = new BoardGeometry(width, style.Icon + 4f);
+        var geometry = new BoardGeometry(width, style.Icon + 4f,
+            page.Limit);
         bool hasSwitches = entries.Exists(entry => entry.Markers.Exists(marker => marker.SourceSwitch != null));
         for (int i = 0; i < entries.Count; i++)
         {
@@ -722,7 +763,7 @@ internal sealed class BoardController : MonoBehaviour
             geometry.BarX - geometry.NameX - 36f, HeaderHeight, TextAlignmentOptions.MidlineLeft, BoardStyle.Muted);
         hint.text = ModHelper.GetLocalized(ReputationInterfaceRemakeMod.ModId, hasGroups ? "group_expand_hint"
             : hasSwitches ? "detail_switch_hint" : "detail_pin_hint");
-        for (int value = -200; value <= 200; value += 100)
+        for (int value = -geometry.Limit; value <= geometry.Limit; value += geometry.Limit / 2)
         {
             string label = value > 0 ? "+" + value : value.ToString();
             TextMeshProUGUI text = Ui.Text(header, "Axis" + value, style, style.Status * 0.85f, geometry.X(value) - 30f, 0f, 60f, HeaderHeight,

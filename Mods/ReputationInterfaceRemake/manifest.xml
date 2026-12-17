@@ -3,14 +3,20 @@
   <ID>cirno9.reputation_interface_remake</ID>
   <Name>势力声望面板重制 / Reputation Interface Remake</Name>
   <Author>SaintCirno9</Author>
-  <ModVersion>1.1.0</ModVersion>
+  <ModVersion>1.2.0</ModVersion>
   <Description>用横向行式界面替代原版势力档案：每个势力一行，-200 到 200 横条上标注全部特性图标，势力多时可滚动。已测试兼容势力声望扩展（新生同盟、扩展特性图标与名称）、酿酒拓展与香烟拓展（外环区）、深空诊所2077（医疗声望）、災變日 Disaster Day（灯塔独占声望面板与特性点亮状态）、上层区 Upper Levels：可能是DLC（脱离其横向滚动裁切视口以完整展示并屏蔽底层原版界面）、垃圾场拓展（拾荒客声望行、自定义称号与特性悬停详情）、深空环站：深空往事（原版势力行上额外追加的标准特性图标及同阈值聚合显示）；其他模组以标准方式新增的势力会自动显示。可在游戏“选项”中切回原版界面，或开启调试选项预览未解锁或未触发的势力声望条。
 
 支持「关系网拓展」的额外奖励和人物页。完成鉴定引导后，鉴定委员会与其他势力在同一列表显示。悬停名称或等级查看证书，点击可固定详情。点击带角标的奖励可切换开关。未解锁时可在调试模式下只读预览。与「势力声望扩展」同时启用时，顶部按钮会自动排开。
 
+支持「都市当铺：后巷的客人」的五指和协会页签，使用 -100 到 100 刻度。切回势力页时保留其他模组追加的声望行。
+悬停页签或势力名称可查看来源。放不下的页签收进「更多」菜单。
+
 Replaces the faction reputation screen with a row layout: one row per faction, every perk icon placed on a -200 to 200 bar, and scrolling when there are many factions. Tested with Faction Reputation Expansion (Newborn Alliance, extended perk icons and names), Brewing Expansion and Tobacco Expansion (Outer Ring), Deep Space Clinic 2077 (medical reputation), Disaster Day (exclusive Lighthouse reputation panel and perk active states), Upper Levels (escapes its clipped horizontal scroll viewport to display in full and hide the vanilla layer), Scrapyard Expansion (Scavenger reputation row, custom standing titles, and perk hover details), and Abyssal Halo Station: Memoria Abyssi (extra standard perk icons appended to vanilla faction rows, grouped automatically at shared thresholds); factions other mods add the standard way show up automatically. The game's Options menu lets you restore the original screen or enable a debug toggle to preview locked or untriggered faction bars.
 
-Supports extra perks and the People tab from Henchman (关系网拓展). After the appraisal introduction, the Appraisal Board appears in the faction list. Hover over its name or rank to see your certificate, or click to pin it. Click badged perks to toggle them. Debug mode offers a read-only preview before unlock. With Faction Reputation Expansion also enabled, the toolbar rearranges both sets of buttons to prevent overlap.</Description>
+Supports extra perks and the People tab from Henchman (关系网拓展). After the appraisal introduction, the Appraisal Board appears in the faction list. Hover over its name or rank to see your certificate, or click to pin it. Click badged perks to toggle them. Debug mode offers a read-only preview before unlock. With Faction Reputation Expansion also enabled, the toolbar rearranges both sets of buttons to prevent overlap.
+
+City Pawnshop’s Fingers and Association tabs use a -100 to 100 scale. Returning to the factions tab preserves rows added by other mods.
+Hover over tabs or faction names to see their source. Extra tabs appear under More.</Description>
   <GameVersions>
     <Version>0.46D</Version>
     <Version>1.0.1.5</Version>

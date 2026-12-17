@@ -47,7 +47,7 @@ internal sealed class BoardStyle
     }
 }
 
-/// <summary>一行内的水平分区：势力名、数值、-200 到 200 横条。</summary>
+/// <summary>一行内的水平分区：势力名、数值和横条。</summary>
 internal readonly struct BoardGeometry
 {
     public readonly float NameX;
@@ -57,8 +57,11 @@ internal readonly struct BoardGeometry
     public readonly float BarX;
     public readonly float BarWidth;
 
-    public BoardGeometry(float width, float icon)
+    public readonly int Limit;
+
+    public BoardGeometry(float width, float icon, int limit)
     {
+        Limit = limit;
         NameX = 12f;
         NameWidth = Mathf.Clamp(width * 0.17f, 90f, 220f);
         NumberX = NameX + NameWidth + 4f;
@@ -69,7 +72,7 @@ internal readonly struct BoardGeometry
 
     public float X(float value)
     {
-        return BarX + (Mathf.Clamp(value, -200f, 200f) + 200f) / 400f * BarWidth;
+        return BarX + Mathf.InverseLerp(-Limit, Limit, value) * BarWidth;
     }
 }
 
@@ -96,6 +99,8 @@ internal sealed class BoardRow
 
     private TextMeshProUGUI title;
     private MarkerHover titleDetailHover;
+    private CustomUITooltipTrigger titleTip;
+    private string defaultTip;
     private TextMeshProUGUI status;
     private TextMeshProUGUI number;
     private Image swatch;
@@ -135,10 +140,12 @@ internal sealed class BoardRow
             TextAlignmentOptions.MidlineLeft, BoardStyle.Ink);
         row.status = Ui.Text(root, "Status", style, style.Status, geometry.NameX, textTop + style.Title * 1.25f, geometry.NameWidth, style.Status * 1.25f,
             TextAlignmentOptions.MidlineLeft, BoardStyle.Muted);
+        Image titleDetail = Ui.Box(root, "TitleDetail", geometry.NameX, textTop, geometry.NameWidth, textBlock, Color.clear);
+        titleDetail.raycastTarget = true;
+        row.titleTip = titleDetail.gameObject.AddComponent<CustomUITooltipTrigger>();
+        row.defaultTip = BoardTooltip.Row(entry);
         if (entry.TitleDetail != null)
         {
-            Image titleDetail = Ui.Box(root, "TitleDetail", geometry.NameX, textTop, geometry.NameWidth, textBlock, Color.clear);
-            titleDetail.raycastTarget = true;
             row.titleDetailHover = titleDetail.gameObject.AddComponent<MarkerHover>();
             row.titleDetailHover.Enlarge = false;
         }
@@ -147,9 +154,9 @@ internal sealed class BoardRow
 
         Ui.Box(root, "Track", geometry.BarX, row.trackY - TrackHeight * 0.5f, geometry.BarWidth, TrackHeight, new Color(0.2f, 0.23f, 0.2f, 0.35f));
         row.fill = Ui.Box(root, "Fill", geometry.BarX, row.trackY - TrackHeight * 0.5f, 0f, TrackHeight, BoardStyle.Positive);
-        for (int value = -200; value <= 200; value += 20)
+        for (int value = -geometry.Limit; value <= geometry.Limit; value += geometry.Limit / 10)
         {
-            float tick = value == 0 ? 16f : value % 100 == 0 ? 11f : 6f;
+            float tick = value == 0 ? 16f : value % (geometry.Limit / 2) == 0 ? 11f : 6f;
             float tickWidth = value == 0 ? 2f : 1f;
             Ui.Box(root, "Tick" + value, geometry.X(value) - tickWidth * 0.5f, row.trackY - tick * 0.5f, tickWidth, tick, new Color(0.17f, 0.2f, 0.18f, 0.6f));
         }
@@ -264,6 +271,7 @@ internal sealed class BoardRow
         Entry = entry;
         this.controller = controller;
         title.text = entry.Title;
+        titleTip.tooltipText = entry.Tooltip ?? defaultTip;
         titleDetailHover?.Bind(entry.TitleDetail, controller);
         title.color = entry.TitleColor;
         swatch.color = entry.TitleColor;

@@ -7,6 +7,10 @@ The scale runs from -200 to 200, as in the base game. The game and your installe
 The screenshots show [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3828971731]Faction Reputation Expansion[/url] and [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3829730904]Brewing Expansion[/url] enabled. This interface mod alone does not add those factions or perks.
 
 [hr][/hr]
+[h2]Looking for a tab or wondering which mod added a faction?[/h2]
+[b]More[/b] opens a scrollable list when the tabs no longer fit. Select a tab to bring it onto the top bar.
+[b]Source tooltips[/b] appear when you hover over a tab, faction name or standing. They show the mod name when available.
+
 [h2]How to read and use perk icons[/h2]
 [list]
 [*][b]Hover over an icon[/b] to see details at the bottom of the panel.
@@ -33,6 +37,7 @@ Preview the Cartel and, with their respective mods installed, the Newborn Allian
 [hr][/hr]
 [h2]Mod compatibility[/h2]
 [list]
+[*][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3845235094]City Pawnshop: Guests from the Backstreets[/url] — The Fingers and Association tabs use a -100 to 100 scale. Returning to the factions tab preserves rows added by other mods.
 [*][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3837976033]Henchman (关系网拓展)[/url] — Keeps the People tab and extra perk switches. The Appraisal Board joins the scrolling list. Hover over its name or rank to see your certificate, or click to pin it.
 [*][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3829946713]Disaster Day[/url] — Keeps the separate Lighthouse reputation panel and shows which perks are active.
 [*][url=https://steamcommunity.com/sharedfiles/filedetails/?id=3828971731]Faction Reputation Expansion[/url] — The scrolling list includes the Newborn Alliance and expanded perk icons and names.
@@ -48,6 +53,10 @@ Preview the Cartel and, with their respective mods installed, the Newborn Allian
 Standard factions and rows inserted into the original list appear automatically. Your mod can still update the original controls. When thresholds are unavailable, the board estimates them from icon positions.
 
 Standalone panels need explicit integration. Since 1.1.0, you can use [i]ReputationBoardApi.RegisterRow[/i] to register a ReputationElement outside the list. Call [i]UnregisterRow[/i] when disabling your mod.
+
+Since 1.2.0, use [i]RegisterTab[/i] for a custom button or [i]RegisterPage[/i] for a page with automatic navigation and scaling. Tabs and rows support source labels and tooltips. Call [i]RequestRefresh[/i] when data changes.
+
+[url=https://github.com/SaintCirno9/Cirno9ProbablyStolenMods/blob/public/Mods/ReputationInterfaceRemake/API.md]API and build guide (Chinese)[/url] · [url=https://github.com/SaintCirno9/Cirno9ProbablyStolenMods/tree/public/Mods/ReputationInterfaceRemake/Example]Example page source (GitHub)[/url]
 
 [url=https://github.com/SaintCirno9/Cirno9ProbablyStolenMods]Source on GitHub (MIT License)[/url]
 

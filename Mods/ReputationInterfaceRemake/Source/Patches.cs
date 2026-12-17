@@ -12,6 +12,7 @@ internal static class OpenUIPatch
     {
         try
         {
+            __instance.uiPanel?.GetComponent<BoardController>()?.BeforeOpen();
             BoardData.MarkStale(__instance.layout != null ? __instance.layout.transform : null);
             UpperLevelsCompatibility.CaptureOriginalLayout(__instance);
         }

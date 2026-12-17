@@ -90,7 +90,7 @@ internal sealed class BoardMarkerGroup
             TextMeshProUGUI nameText = Ui.Text(item.rectTransform, "Name", style, fontSize, textLeft + 54f, 0f, itemWidth - textLeft - 58f, rowHeight,
                 TextAlignmentOptions.MidlineLeft, BoardStyle.Ink);
             nameText.text = marker.Perk != null && !string.IsNullOrEmpty(marker.Perk.perkId)
-                ? marker.Perk.GetLocalizedPerkName()
+                ? CityPawnCompatibility.RewardName(marker.Perk)
                 : fallbackName;
             items[i] = (icon, hover, badge, thumb, thresholdText, nameText);
         }

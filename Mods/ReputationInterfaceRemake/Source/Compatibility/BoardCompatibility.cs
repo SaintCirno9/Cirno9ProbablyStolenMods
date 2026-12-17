@@ -10,19 +10,51 @@ internal sealed class BoardCompatibility
     private readonly HenchmanCompatibility henchman = new HenchmanCompatibility();
     private readonly FactionExpansionCompatibility expansion = new FactionExpansionCompatibility();
 
-    internal bool PeopleOpen { get; private set; }
+    internal BoardPage Page { get; private set; } = BoardPage.Factions;
+    internal bool PeopleOpen => Page == BoardPage.People;
+
+    internal List<BoardEntry> Collect(ReputationUIManager manager, BoardToolbar toolbar)
+    {
+        BoardExtension managed = toolbar?.Managed;
+        if (managed != null)
+        {
+            try
+            {
+                var provided = managed.Collect(manager);
+                if (provided.Count > 0 && ReputationBoardApi.Registered(managed))
+                {
+                    Page = managed.Page;
+                    return provided;
+                }
+                Warn("托管页没有可显示的声望行，返回势力页：" + managed.Key);
+            }
+            catch (Exception ex)
+            {
+                Error("读取托管页 " + managed.Key, ex);
+            }
+            toolbar.LeaveExtension();
+        }
+        Page = ReputationBoardApi.ResolvePage(manager, CityPawnCompatibility.Page(manager.uiPanel.transform));
+        var rows = BoardData.Collect(manager, Page, out var factions);
+        if (Page == BoardPage.Factions)
+        {
+            if (DisasterDayCompatibility.IsExclusive(factions)) Page = BoardPage.Lighthouse;
+            else AppendRows(rows, factions, manager);
+        }
+        return rows;
+    }
 
     internal void Reset()
     {
-        PeopleOpen = false;
+        Page = BoardPage.Factions;
         henchman.Reset();
     }
 
-    internal void Update(ReputationUIManager manager, bool dirty)
+    internal void Update(ReputationUIManager manager, bool scan)
     {
         try
         {
-            expansion.HidePager(manager);
+            if (scan) expansion.HidePager(manager);
         }
         catch (Exception ex)
         {
@@ -30,12 +62,13 @@ internal sealed class BoardCompatibility
         }
         try
         {
-            PeopleOpen = HenchmanCompatibility.PeopleOpen(manager);
-            henchman.MergeAppraisalPage(manager, dirty);
+            if (HenchmanCompatibility.PeopleOpen(manager)) Page = BoardPage.People;
+            else if (PeopleOpen) Page = BoardPage.Factions;
+            henchman.MergeAppraisalPage(manager, scan);
         }
         catch (Exception ex)
         {
-            PeopleOpen = false;
+            Page = BoardPage.Factions;
             Error("关系网拓展页面", ex);
         }
     }
@@ -46,7 +79,7 @@ internal sealed class BoardCompatibility
         Try("势力声望扩展分页恢复", expansion.Restore);
     }
 
-    internal void AppendRows(List<BoardEntry> rows, HashSet<string> factions, ReputationUIManager manager)
+    private void AppendRows(List<BoardEntry> rows, HashSet<string> factions, ReputationUIManager manager)
     {
         Try("关系网拓展鉴定委员会", () => henchman.AppendRow(rows, manager));
         ReputationBoardApi.AppendRows(rows, factions, manager);

@@ -9,10 +9,10 @@ config_luxury_guaranteed_threshold,Luxury Guarantee Performance Threshold (%)
 config_luxury_guaranteed_threshold_help,"Effective Performance bonus required for a vending machine to guarantee at least 1 luxury item sale per night (prioritizing the highest-priced luxury item). Default: {0}%. Set to 0 to disable."
 config_enable_capacity_expansion,Enable 20-Level Capacity Expansion (up to 14x16)
 config_enable_capacity_expansion_help,"Disable to let vanilla or another vending expansion mod (such as More Vending Machines) handle capacity upgrades while keeping module bays and window position memory."
-tooltip_price_bonus,Vending Price Bonus: +{0}%
-tooltip_vending_item_payout,Vending Sale Price: {0}
+tooltip_price_bonus,"Price bonus {0}% (base +10%, quality {1:+0;-0;0}%)"
+tooltip_vending_item_payout,Expected payout {0} (quality {1:+0;-0;0})
 tooltip_vending_item_not_for_sale,Vending Sale Price: Not eligible
-tooltip_effective_attractiveness,Effective Attractiveness: {0} (Guaranteed: {1})
+tooltip_effective_attractiveness,Attraction {0} · Regular target {1} including random sales
 tooltip_luxury_guaranteed_active,"Luxury Guarantee: Active (1/night, threshold +{0}% Performance)"
 tooltip_luxury_guaranteed_progress,"Luxury Guarantee: Requires +{0}% Performance (Current: +{1}%)"
 tooltip_fountain_rounds_fixed,Nightly Sale Rounds: {0}x
@@ -25,3 +25,64 @@ tooltip_module_guide_fountain,"Modules: Efficiency lowers energy, Performance af
 ui_auto_collect_toggle,Auto-Collect
 ui_auto_collect_toggle_tip,"When enabled, automatically transfers this machine's cash to your wallet after nightly sales (off by default)."
 nightlog_auto_collect,{0} auto-collected: +{1}
+config_price_limit,Regular sale price limit
+config_price_limit_help,Regular top-ups use the retail price. Default 50. Set to 0 for no limit. Luxury items stay separate.
+sales_limit,"Top-ups: non-luxury only, price ≤ {0}"
+sales_unlimited,"Top-ups: non-luxury only, no price limit"
+sales_title,Sales log
+sales_empty,No sales logs in the last 7 days. Check after nightly settlement.
+sales_summary,{0} sold {1} for {2}. Estimated quality gain {3:+0;-0;0}.
+sales_warning, Check details for a payout mismatch or incomplete data.
+sales_day,Day {0}   ·   Last 7 days   {1}/{2}
+sales_totals,Sold {0}    Received {1}    Est. quality {2:+0;-0;0}    Bonus {3}%
+sales_rounds,Water sale rounds {0}
+sales_sources,Attraction {0}    Random {1}    Regular top-ups {2}    Luxury top-ups {3}
+sales_target,Regular target {0}/{1}
+sales_short,Short {0}. No eligible stock. Over limit {1} · Duplicates {2} · Luxury {3}
+sales_luxury_added,Luxury guarantee filled by a top-up
+sales_luxury_met,Luxury item sold at random. No top-up needed.
+sales_luxury_none,Luxury guarantee active. No eligible luxury stock.
+sales_hint,Transactions    ·    Hover for price breakdown
+sales_row,{0}     Paid {1}     Quality {2}     {3}
+sales_details,Retail {0}   Base bonus {1:+0;-0;0}   Quality {2}   Expected {3}   Paid {4}
+sales_page,Page {0} / {1}
+sales_Random,Random
+sales_Regular,Regular top-up
+sales_Luxury,Luxury top-up
+sales_Water,Water
+sales_Unknown,Unknown
+sales_simulation,Day {0}  ·  Simulation #{1}    {2}/{3}
+simulate,Simulate
+tip,"Run this device once without advancing time. Uses real stock and power, pays out revenue and triggers sale effects. Use in test saves."
+power,Low power
+stock,No stock
+water,No water
+ready,Uses stock & power
+result,Run {0}  {1:+0;-0;0}
+error,See log
+unavailable,Unavailable
+restock,Restock
+restock_tip,Replenish missing test goods for free. Keeps current stock and only adds items that fit.
+refill_tip,Top up water jugs by slot grade. Empty slots get new jugs. Other containers and devices stay intact.
+restocked,Added {0}
+refilled,+{0} mL
+no_space,Stocked or full
+no_refill,No jugs to fill
+dev_mode,Developer mode (off by default)
+dev_help,Reopen the device after enabling. Simulate consumes real stock and power and grants revenue and sale effects. Restock creates free test goods or water. Use a test save.
+dev_transactions,Back to transactions
+dev_decisions,View item decisions ({0})
+dev_disabled,Luxury guarantee disabled
+dev_met,Performance {0}% ≥ {1}% · Luxury guarantee active
+dev_below,Performance {0}% < {1}% · Luxury guarantee inactive
+dev_in,Eligible
+dev_price,Price ≤ 0
+dev_hopper,Hopper
+dev_duplicate,Duplicate
+dev_row,{0}   {1}   Roll {2}   {3}
+dev_detail,Price {0} · Pool: {1} · Random sale chance {2} · {3}
+dev_quality,Without Quality {0} → With Quality {1}
+sales_skipped,Excluded
+sales_luxury,Luxury unsold
+sales_expensive,Over cap
+sales_miss,Unsold

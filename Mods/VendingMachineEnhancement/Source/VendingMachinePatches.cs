@@ -420,6 +420,14 @@ internal static class VendingGuaranteedSaleCountPatch
 /// <summary>
 /// 售货机夜间售卖判定时仅替换吸引力读取为经性能模组加成后的有效吸引力，不短路其他模组的 Prefix/Postfix。
 /// </summary>
+[HarmonyPatch(typeof(VendingMachineHelper), nameof(VendingMachineHelper.GetSaleChance))]
+internal static class SaleChancePatch
+{
+    [HarmonyPostfix]
+    [HarmonyPriority(Priority.Last)]
+    public static void Postfix(GameItem item, float __result) => SalesHistory.RecordChance(item, __result);
+}
+
 [HarmonyPatch(typeof(VendingMachineHelper), nameof(VendingMachineHelper.CheckSoldItem))]
 internal static class VendingCheckSoldItemPatch
 {
@@ -431,6 +439,7 @@ internal static class VendingCheckSoldItemPatch
         MethodInfo getEffective = AccessTools.Method(typeof(VendingEnhancementCore), nameof(VendingEnhancementCore.GetAttractivenessForSale), new[] { typeof(GameItem) });
 
         List<CodeInstruction> codes = instructions.ToList();
+        SalesHistory.PatchSelection(codes);
         if (getTagReadonly == null || getInt == null || getEffective == null)
         {
             VendingEnhancementMod.LogWarning("CheckSoldItem Transpiler 未能解析目标方法，已回退为原版吸引力读取。");
@@ -470,7 +479,9 @@ internal static class VendingCheckSoldItemPatch
         {
             return;
         }
+        SalesHistory.CountSkipped(eligibleItems, __result);
         VendingEnhancementCore.ApplyLuxuryGuaranteedSale(vendingMachine, eligibleItems, __result);
+        SalesHistory.RecordDecisions(eligibleItems, __result);
     }
 }
 
@@ -505,6 +516,7 @@ internal static class VendingHandleNightPatch
         VendingEnhancementCore.VendingNightRan = true;
         VendingEnhancementCore.ActiveSellingMachine = vendingMachine;
         VendingEnhancementCore.ActiveSellingInventory = vendingInventory;
+        SalesHistory.Begin(vendingMachine, -1);
         return true;
     }
 
@@ -515,8 +527,9 @@ internal static class VendingHandleNightPatch
     }
 
     [HarmonyFinalizer]
-    public static void Finalizer(SellingContextState __state)
+    public static void Finalizer(SellingContextState __state, Exception __exception)
     {
+        SalesHistory.Finish(__exception);
         VendingEnhancementCore.ActiveSellingMachine = __state.Machine;
         VendingEnhancementCore.ActiveSellingInventory = __state.Inventory;
     }
@@ -549,8 +562,10 @@ internal static class FountainHandleNightPatch
 
         VendingEnhancementCore.FountainNightRan = true;
         int rounds = VendingEnhancementCore.RollFountainSaleRounds(vendingMachine);
+        SalesHistory.Begin(vendingMachine, rounds);
         if (rounds <= 0)
         {
+            SalesHistory.Finish(null);
             return false;
         }
 
@@ -590,10 +605,11 @@ internal static class FountainHandleNightPatch
     }
 
     [HarmonyFinalizer]
-    public static void Finalizer(FountainNightState __state)
+    public static void Finalizer(FountainNightState __state, Exception __exception)
     {
         if (__state.IsOuter)
         {
+            SalesHistory.Finish(__exception);
             VendingEnhancementCore.InFountainExtraRound = false;
         }
     }
@@ -658,11 +674,24 @@ internal static class VendingBonusTranspilerHelper
                 && string.Equals(mi.DeclaringType?.Name, "ItemFeatureList", StringComparison.Ordinal))
             {
                 codes.Insert(i + 1, new CodeInstruction(OpCodes.Call, applyBonus));
-                i++;
+                codes.Insert(i, new CodeInstruction(OpCodes.Dup).MoveLabelsFrom(codes[i]));
+                codes.Insert(i + 1, new CodeInstruction(OpCodes.Call, ((Action<GameItem>)SalesHistory.Quote).Method));
+                i += 3;
                 injected++;
             }
         }
 
+        int paid = codes.FindIndex(c => c.operand is MethodInfo method && method.DeclaringType == typeof(RunStats)
+            && (method.Name == nameof(RunStats.OnVendingSale) || method.Name == nameof(RunStats.OnFountainSale)));
+        if (paid >= 0)
+        {
+            codes.Insert(paid, new CodeInstruction(OpCodes.Dup).MoveLabelsFrom(codes[paid]));
+            codes.Insert(paid + 1, new CodeInstruction(OpCodes.Call, ((Action<int>)SalesHistory.Paid).Method));
+        }
+        else
+        {
+            VendingEnhancementMod.LogWarning($"{targetName} 未找到销售统计，无法记录逐笔收入。");
+        }
         if (injected == 0)
         {
             VendingEnhancementMod.LogWarning($"{targetName} Transpiler 未匹配到 ItemFeatureList.VendingMachineBonus 调用，质量售价加成可能无法生效。");
@@ -674,7 +703,7 @@ internal static class VendingBonusTranspilerHelper
 /// <summary>
 /// 延迟安装会间接引用 WaterFeatureHelper / ItemConditionList / ItemFeatureList 的夜间结算补丁：
 /// ModLoader.Awake() 执行 PatchAll() 时由 [HarmonyPrepare] 跳过；
-/// 待进入游戏（ModHook.OnGameLoadedLate，游戏已完成语言切换）后再沿用同一 owner 补装。
+/// 在新游戏开始或读档完成后沿用同一 owner 补装。
 /// </summary>
 internal static class DeferredNightPatches
 {
@@ -798,7 +827,6 @@ internal static class VendingCoreTooltipPatch
         }
 
         int perfBonus = VendingEnhancementCore.GetEffectivePerformanceBonus(parentItem);
-        if (perfBonus != 0)
         {
             int effectiveAttr = VendingEnhancementCore.GetEffectiveVendingAttractiveness(parentItem);
             int guaranteed = VendingEnhancementCore.GetGuaranteedSaleCount(effectiveAttr);
@@ -806,8 +834,9 @@ internal static class VendingCoreTooltipPatch
             builder.AddLine(ModHelper.GetLocalized(VendingEnhancementMod.ModId, "tooltip_effective_attractiveness", effectiveAttr, guaranteed), ignoreEmpty: true, color);
         }
 
+        builder.AddLine(SalesHistory.LimitText(VendingEnhancementMod.PriceLimit), true, RenderHandler.ColorPalette.LightGray);
         int luxuryThreshold = VendingEnhancementMod.LuxuryGuaranteedPerformanceThreshold;
-        if (luxuryThreshold > 0 && perfBonus > 0)
+        if (luxuryThreshold > 0)
         {
             if (perfBonus >= luxuryThreshold)
             {
@@ -826,12 +855,11 @@ internal static class VendingCoreTooltipPatch
         }
 
         int priceBonus = VendingEnhancementCore.GetTotalPriceBonusPercent(parentItem);
-        if (priceBonus != VendingEnhancementCore.BaseVendingPriceBonus)
         {
-            RenderHandler.ColorPalette color = priceBonus > VendingEnhancementCore.BaseVendingPriceBonus
+            RenderHandler.ColorPalette color = priceBonus >= VendingEnhancementCore.BaseVendingPriceBonus
                 ? RenderHandler.ColorPalette.LightGreen
                 : RenderHandler.ColorPalette.LightOrange;
-            builder.AddLine(ModHelper.GetLocalized(VendingEnhancementMod.ModId, "tooltip_price_bonus", priceBonus), ignoreEmpty: true, color);
+            builder.AddLine(ModHelper.GetLocalized(VendingEnhancementMod.ModId, "tooltip_price_bonus", priceBonus, priceBonus - VendingEnhancementCore.BaseVendingPriceBonus), ignoreEmpty: true, color);
         }
 
         if (VendingEnhancementMod.EnableCapacityExpansion)
@@ -904,12 +932,11 @@ internal static class FountainCoreTooltipPatch
         }
 
         int priceBonus = VendingEnhancementCore.GetTotalPriceBonusPercent(parentItem);
-        if (priceBonus != VendingEnhancementCore.BaseVendingPriceBonus)
         {
-            RenderHandler.ColorPalette color = priceBonus > VendingEnhancementCore.BaseVendingPriceBonus
+            RenderHandler.ColorPalette color = priceBonus >= VendingEnhancementCore.BaseVendingPriceBonus
                 ? RenderHandler.ColorPalette.LightGreen
                 : RenderHandler.ColorPalette.LightOrange;
-            builder.AddLine(ModHelper.GetLocalized(VendingEnhancementMod.ModId, "tooltip_price_bonus", priceBonus), ignoreEmpty: true, color);
+            builder.AddLine(ModHelper.GetLocalized(VendingEnhancementMod.ModId, "tooltip_price_bonus", priceBonus, priceBonus - VendingEnhancementCore.BaseVendingPriceBonus), ignoreEmpty: true, color);
         }
 
         string kitName = LocHelper.GetLocalizedItem("item_module_bay_expansion_kit_name");

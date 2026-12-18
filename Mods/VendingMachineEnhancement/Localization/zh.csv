@@ -9,10 +9,10 @@ config_luxury_guaranteed_threshold,奢侈品保底性能阈值（%）
 config_luxury_guaranteed_threshold_help,自动售货机有效性能加成达到该百分比后，每晚保底至少售出 1 件奢侈品（优先售出标价最高的奢侈品）。默认 {0}%。设为 0 时关闭。
 config_enable_capacity_expansion,启用 20 级容量扩建（最大 14×16）
 config_enable_capacity_expansion_help,关闭后将容量升级交还给原版或其他售货机扩建模组（如 More Vending Machines），仅保留改装模组仓与窗口位置记忆。
-tooltip_price_bonus,售货售价加成：+{0}%
-tooltip_vending_item_payout,售货机成交价：{0}
+tooltip_price_bonus,售价加成 {0}%（基础 +10%，质量 {1:+0;-0;0}%）
+tooltip_vending_item_payout,预计成交价 {0}（质量收益 {1:+0;-0;0}）
 tooltip_vending_item_not_for_sale,售货机成交价：不可售卖
-tooltip_effective_attractiveness,有效吸引力：{0}（保底售出：{1} 件）
+tooltip_effective_attractiveness,有效吸引力 {0} · 常规保底目标 {1} 件（含随机成交）
 tooltip_luxury_guaranteed_active,奢侈品保底：已启用（每晚至少 1 件，阈值 +{0}% 性能）
 tooltip_luxury_guaranteed_progress,奢侈品保底：需 +{0}% 性能（当前 +{1}%）
 tooltip_fountain_rounds_fixed,每晚售水轮次：{0} 轮
@@ -25,3 +25,64 @@ tooltip_module_guide_fountain,模组效果：效率降低耗电，性能影响�
 ui_auto_collect_toggle,自动收款
 ui_auto_collect_toggle_tip,开启后，每晚结算完成时自动将本机现金转入钱包（默认关闭）。
 nightlog_auto_collect,{0}自动收款：+{1}
+config_price_limit,常规保底价格上限
+config_price_limit_help,按含零售加价的标价筛选常规补卖商品。默认 50，设为 0 不限价格。奢侈品仍单独判定。
+sales_limit,仅补卖标价 ≤ {0} 的非奢侈品
+sales_unlimited,补卖不限价格，仅限非奢侈品
+sales_title,销售记录
+sales_empty,最近 7 天暂无记录。设备完成夜间结算后会在这里显示。
+sales_summary,{0} 售出 {1} 件，收入 {2}，其中预计质量收益 {3:+0;-0;0}。
+sales_warning, 结算与预计不符或记录不完整，请核对明细。
+sales_day,第 {0} 天   ·   最近 7 天   {1}/{2}
+sales_totals,售出 {0} 件    实收 {1}    预计质量收益 {2:+0;-0;0}    总加成 {3}%
+sales_rounds,售水轮次 {0}
+sales_sources,有效吸引力 {0}    随机成交 {1}    常规补卖 {2}    奢侈品补卖 {3}
+sales_target,常规目标已完成 {0}/{1}
+sales_short,差 {0} 件，无合格余货。补卖时超价 {1} · 同名筛除 {2} · 奢侈品 {3}
+sales_luxury_added,奢侈品保底已补卖 1 件
+sales_luxury_met,奢侈品已随机售出，无需补卖
+sales_luxury_none,奢侈品保底已开启，无可售奢侈品
+sales_hint,成交明细    ·    悬停查看标价与加成
+sales_row,{0}     实收 {1}     质量 {2}     {3}
+sales_details,标价 {0}   基础加成 {1:+0;-0;0}   质量收益 {2}   预计 {3}   实收 {4}
+sales_page,第 {0} / {1} 页
+sales_Random,随机成交
+sales_Regular,常规补卖
+sales_Luxury,奢侈品补卖
+sales_Water,售水
+sales_Unknown,来源未知
+sales_simulation,第 {0} 天  ·  模拟结算 #{1}    {2}/{3}
+simulate,模拟结算
+tip,仅结算本机一次，不推进日期。会实际消耗电量和库存、获得收入并触发销售效果。请在测试存档使用。
+power,电量不足
+stock,没有商品
+water,没有水源
+ready,实际扣货扣电
+result,第 {0} 次  {1:+0;-0;0}
+error,失败，查看日志
+unavailable,设备不可用
+restock,一键补货
+restock_tip,免费补齐开局测试商品。保留现有库存，只补能放入货仓的商品。
+refill_tip,按槽位补满普通水、优质水和纯水。空槽添加水壶，其他容器或设备保持不变。
+restocked,已补 {0} 件
+refilled,已补 {0} mL
+no_space,已齐或放不下
+no_refill,无可补水壶
+dev_mode,开发者模式（默认关闭）
+dev_help,开启后重新打开设备。模拟结算会真实消耗库存和电量、产生收入并触发销售效果。一键补货免费生成测试商品或水。请使用测试存档。
+dev_transactions,返回成交明细
+dev_decisions,查看商品判定（{0} 件）
+dev_disabled,奢侈品保底已关闭
+dev_met,有效性能 {0}% ≥ 阈值 {1}%   奢侈品保底已触发
+dev_below,有效性能 {0}% < 阈值 {1}%   奢侈品保底未触发
+dev_in,入选
+dev_price,标价非正
+dev_hopper,料斗
+dev_duplicate,同名筛除
+dev_row,{0}   {1}   随机 {2}   {3}
+dev_detail,标价 {0} · 候选池：{1} · 随机成交概率 {2} · {3}
+dev_quality,无质量加成 {0} → 含质量加成 {1}
+sales_skipped,未入选
+sales_luxury,奢侈品未售
+sales_expensive,超补卖上限
+sales_miss,未售出

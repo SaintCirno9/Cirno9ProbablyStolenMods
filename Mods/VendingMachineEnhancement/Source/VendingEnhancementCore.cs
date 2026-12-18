@@ -283,14 +283,15 @@ internal static class VendingEnhancementCore
                 ApplyAutoCollectButtonVisual(autoCollectButton, next);
             });
         ApplyAutoCollectButtonVisual(autoCollectButton, IsAutoCollectEnabled(machine));
-        AlignControlButtonsWidth(transferButton as MachineryButton, autoCollectButton);
+        var history = new MachineryButton(SalesHistory.Text("sales_title"), () => SalesWindow.Open(machine));
+        AlignControlButtonsWidth(transferButton as MachineryButton, autoCollectButton, history);
 
-        GridPixelElement newGrid = new GridPixelElement(1, 3, isCentered: true);
+        GridPixelElement newGrid = new GridPixelElement(1, 4, isCentered: true);
         newGrid.SetSpacing(0, ControlRowSpacing);
         newGrid.Attach(cashLabel, 0, 0, ControlColumnMinWidth, ControlCashMinHeight);
         newGrid.Attach(transferButton, 0, 1, ControlColumnMinWidth, ControlButtonMinHeight);
         newGrid.Attach(autoCollectButton, 0, 2, ControlColumnMinWidth, ControlButtonMinHeight);
-
+        newGrid.Attach(history, 0, 3, ControlColumnMinWidth, ControlButtonMinHeight);
         controlPanel.SetContent(newGrid);
         if (oldGrid.handler != null)
         {
@@ -310,15 +311,16 @@ internal static class VendingEnhancementCore
         }
 
         MachineryPanel controlPanel = row.GetPanel(ControlPanelRole);
-        if (controlPanel?.content is not GridPixelElement grid || grid.gridHeight < 3)
+        if (controlPanel?.content is not GridPixelElement grid || grid.gridHeight < 4)
         {
             return;
         }
 
-        if (grid.GetElement(0, 2) is AutoCollectToggleButton button)
+        if (grid.GetElement(0, 2) is AutoCollectToggleButton button && grid.GetElement(0, 3) is MachineryButton history)
         {
             ApplyAutoCollectButtonVisual(button, IsAutoCollectEnabled(machine));
-            AlignControlButtonsWidth(grid.GetElement(0, 1) as MachineryButton, button);
+            history.SetText(SalesHistory.Text("sales_title"));
+            AlignControlButtonsWidth(grid.GetElement(0, 1) as MachineryButton, button, history);
         }
     }
 
@@ -333,7 +335,7 @@ internal static class VendingEnhancementCore
         button.SetActiveState(enabled);
     }
 
-    private static void AlignControlButtonsWidth(MachineryButton transferButton, MachineryButton autoCollectButton)
+    private static void AlignControlButtonsWidth(MachineryButton transferButton, MachineryButton autoCollectButton, MachineryButton history)
     {
         if (transferButton == null || autoCollectButton == null)
         {
@@ -341,9 +343,12 @@ internal static class VendingEnhancementCore
         }
         transferButton.SetSize(-1, ControlButtonMinHeight);
         autoCollectButton.SetSize(-1, ControlButtonMinHeight);
-        int width = Mathf.Max(ControlColumnMinWidth, Mathf.Max(transferButton.widthPixels, autoCollectButton.widthPixels));
+        history.SetSize(-1, ControlButtonMinHeight);
+        int width = Mathf.Max(Mathf.Max(ControlColumnMinWidth, history.widthPixels),
+            Mathf.Max(transferButton.widthPixels, autoCollectButton.widthPixels));
         transferButton.SetSize(width, ControlButtonMinHeight);
         autoCollectButton.SetSize(width, ControlButtonMinHeight);
+        history.SetSize(width, ControlButtonMinHeight);
     }
 
     /// <summary>
@@ -451,6 +456,7 @@ internal static class VendingEnhancementCore
 
         VendingMachineHelper.TransferCashToPlayer(machine);
         RefreshControlCashLabel(machine);
+        if (SalesHistory.IsSimulation(machine)) return;
 
         string machineName = string.IsNullOrEmpty(machine.name)
             ? LocHelper.GetLocalizedItem(IsVendingFountain(machine) ? "item_vending_fountain_name" : "item_vending_machine_name")
@@ -652,6 +658,7 @@ internal static class VendingEnhancementCore
         if (bestLuxury != null)
         {
             soldItems.Add(bestLuxury);
+            SalesHistory.Mark(bestLuxury, SaleSource.Luxury);
         }
     }
 
@@ -719,15 +726,16 @@ internal static class VendingEnhancementCore
             return;
         }
 
-        int price = GetVendingPayout(item, machine);
-        builder.AddLine(ModHelper.GetLocalized(VendingEnhancementMod.ModId, "tooltip_vending_item_payout", price),
+        int price = GetVendingPayout(item, GetTotalPriceBonusPercent(machine));
+        int standard = GetVendingPayout(item, BaseVendingPriceBonus);
+        builder.AddLine(ModHelper.GetLocalized(VendingEnhancementMod.ModId, "tooltip_vending_item_payout", price, price - standard),
             ignoreEmpty: true, RenderHandler.ColorPalette.LightTurquoise);
     }
 
-    private static int GetVendingPayout(GameItem item, GameItem machine)
+    internal static int GetVendingPayout(GameItem item, int percent)
     {
         // 与夜间结算使用相同的临时特征，保留原版对子物品价值的加成传递。
-        ItemFeature bonus = ItemFeatureList.VendingMachineBonus().SetPreExposedValueMod(GetTotalPriceBonusPercent(machine));
+        ItemFeature bonus = ItemFeatureList.VendingMachineBonus().SetPreExposedValueMod(percent);
         try
         {
             item.AddItemFeature(bonus);

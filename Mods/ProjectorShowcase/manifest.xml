@@ -8,7 +8,7 @@
 
 Adds a showcase area to the Mirage Projector, defaulting to 7×5 cells (matching the starter display case) with configurable width and height in Options. Merchandise, signs, permits, black lamps and appraisal certificates stored inside the projector count as being in the display case for customer attraction, predictions and showcase checks while the projector is active (powered, same as vanilla), wherever you keep it in the store, while preserving vanilla battery, module and note slots and existing saves.</Description>
   <GameVersions>
-    <Version>0.46D</Version>
+    <Version>1.0.*</Version>
   </GameVersions>
   <Prerequisites />
   <Assemblies>

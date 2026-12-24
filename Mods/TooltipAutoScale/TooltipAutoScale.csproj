@@ -2,7 +2,7 @@
   <PropertyGroup>
     <AssemblyName>TooltipAutoScale</AssemblyName>
     <RootNamespace>TooltipAutoScale</RootNamespace>
-    <Version>1.0.1</Version>
+    <Version>1.0.2</Version>
     <Description>物品与机器悬停提示框超长时先适度加宽折行，仍超高或过宽时自动等比缩小并修正边界位置。</Description>
   </PropertyGroup>
   <ItemGroup>

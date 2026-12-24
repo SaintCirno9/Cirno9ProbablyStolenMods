@@ -81,7 +81,7 @@ public sealed class BatchOpenMod : IMod
         preserveEntry.source = ModId;
         GameOptionRegistry.Add(SectionId, preserveEntry);
 
-        Log.Log("已启用 1.1.0：框选多个可打开容器后，右键会正常弹出菜单并将“打开”显示为“打开全部 (N)”，默认保留已记忆窗口位置并排列新窗口。");
+        Log.Log("已启用 1.1.1：框选多个可打开容器后，右键会正常弹出菜单并将“打开”显示为“打开全部 (N)”，默认保留已记忆窗口位置并排列新窗口。");
     }
 
     public void OnDisable()

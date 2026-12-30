@@ -20,7 +20,6 @@ packages/
 # 代理工具本地目录
 .claude/
 .codex/
-.codegraph/
 
 # 临时文件
 *.log
